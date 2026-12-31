@@ -12,8 +12,9 @@ import { unitEnergy } from '../analytics/energy.js';
 import { electrical } from '../analytics/electrical.js';
 import { roomsIaq, occupancy, comfort } from '../analytics/spaces.js';
 import { gas, uv, pest } from '../analytics/safety.js';
+import { plantFindings } from '../analytics/plant.js';
 
-export type Category = 'Equipment' | 'Electrical' | 'Energy' | 'Comfort & IAQ' | 'Safety' | 'Data';
+export type Category = 'Equipment' | 'Electrical' | 'Energy' | 'Comfort & IAQ' | 'Safety' | 'Data' | 'Plant' | 'Water';
 
 export interface Fault {
   id: string; rule: string; problem?: string; category: Category; sev: Sev | 'ok';
@@ -166,6 +167,11 @@ export function buildingIssues(t: number): Fault[] {
     for (const f of occupancy(t).floors) if (f.flag === 'vacant') out.push(B('occ:' + f.floor, { rule: 'vacant', problem: 'P08', category: 'Energy', sev: 'info', title: 'Conditioning a near-empty floor', line: `${f.floor}: peak occupancy ${f.peakTodayPct.toFixed(0)} % today; both units on full schedule (${f.emptyRunH} h this week under 15 %)`, next: 'Apply low-occupancy setback', since: t - 7 * DAY, floor: f.floor, equip: f.floor, equipLabel: f.floor, link: '/comfort#occupancy' }));
     const cf = comfort(t).clusters.find(c => c.topFactor === 'glare' && c.count >= 3);
     if (cf) out.push(B('glare:' + cf.where, { rule: 'glare', problem: 'P12', category: 'Comfort & IAQ', sev: 'info', title: 'Glare linked to headache complaints', line: `${cf.where}: ${cf.count} complaints in 14 days, ${cf.topFactorShare.toFixed(0)} % with desk lux > 2,000 (${cf.window})`, next: 'Automate west-façade blinds', since: t - 14 * DAY, floor: cf.floor, equip: cf.zone ?? cf.where, equipLabel: cf.where, link: '/comfort#complaints' }));
+
+    for (const f of plantFindings(t)) {
+      const water = f.problem === 'S01' || f.problem === 'S02';
+      out.push(B(f.id, { rule: f.id.split(':')[0], problem: f.problem, category: water ? 'Water' : f.problem === 'S07' ? 'Safety' : 'Plant', sev: f.sev as Sev, title: f.title, line: f.line, impact: f.detail, next: f.next, since: f.since, floor: f.floor, equip: f.equip, equipLabel: f.equip.replace(/^(\d+F)-AHU0/, '$1 AHU 0'), ahu: f.problem === 'S01' ? f.equip : undefined, comps: f.problem === 'S01' ? ['coil'] : [], link: (water ? '/safety#' : '/plant#') + f.anchor }));
+    }
 
     out.sort((x, y) => SEV_RANK[y.sev] - SEV_RANK[x.sev] || y.since - x.since);
     return out;

@@ -74,6 +74,26 @@ weather, gas detectors, UV-C lamps and thermal cameras. Scenarios inject the fau
 
 The **Customer asks** page in the app shows all 13 with live findings and links.
 
+## Seen on the site walk (S01–S07)
+
+The site photos and BMS screens showed plant and problems beyond the customer's list. The demo now models that plant and the app detects these:
+
+| # | What the photos showed | In the app | How |
+|---|---|---|---|
+| S01 | Water dripping at a chilled-water energy valve, insulation cut back, drain hoses hung underneath | Safety › Water leaks, building issues | Leak-sensor wet periods matched against chilled-water flow through the nearby coil; room dew point vs CHW supply temperature. Tells condensation apart from a pipe leak |
+| S02 | BMS water-leak page (WLD 01–35, two ALARM cells) | Safety › Water leaks, floor panel | Same 36 sensors; each alarm classified from its 48 h pattern: continuous leak, wet during use, condensation, or broken sensor cable |
+| S03 | Rooftop cooling towers and condenser piping | Plant › Cooling towers | Approach to the weather-station wet bulb per cell; make-up flow and basin level (passing valve, water wasted) |
+| S04 | Air-source heat pumps and hot-water tanks | Plant › Hot water | Tank top/bottom vs the 25–45 °C Legionella band; weekly 60 °C disinfection tracking; heat-pump COP |
+| S05 | Rows of VRV outdoor units | Plant › VRV systems | Gateway error codes (E3, U0, U4), compressor load, discharge superheat |
+| S06 | Rooftop treated-fresh-air units | Plant › Fresh-air units | Supply dew point vs target over 24 h; CHW valve command vs feedback |
+| S07 | Stair pressurisation fan | Plant › Life-safety fans | Weekly auto-test age and result from the fire panel |
+
+The weather station (dry bulb, RH, pressure, wind, rain, as on the BMS page) now drives the simulator's climate (≈900 m, ~913 hPa) and adds wet bulb, dew point and enthalpy. It shows on the Plant page, the building view and the top bar.
+
+### Site photos
+
+The app shows site photos next to the matching findings, loaded from `web/public/site/*.jpg`. That folder is **gitignored** because this repository is public. The app hides a photo when its file is missing, so it works without them. Expected file names: `cooling-towers`, `cooling-towers-2`, `heat-pumps`, `hot-water-tanks`, `stair-fan`, `tfa-vrv`, `vrv-units`, `tfa-units`, `energy-valve-insulation`, `energy-valve-hoses`, `energy-valve-drip`, `energy-valve-actuator`, `bms-weather`, `bms-leaks`.
+
 ## What the demo building shows
 
 | Unit / place | Scenario |
@@ -91,6 +111,13 @@ The **Customer asks** page in the app shows all 13 with live findings and links.
 | B1 chiller room | R-134a leak, exhaust fan EF-B1-02 did not start (P11) |
 | 9F west | Blinds up: glare and headache complaints on sunny afternoons (P12) |
 | 6F ceiling void | New rodent activity (P13) |
+| WLD 31 near 5F AHU 02 | Condensation at the energy valve (S01) |
+| WLD 02 / WLD 15 / WLD 27 | Continuous leak / pantry overflow at lunch / broken sensor cable (S02) |
+| CT-03 / CT-04 | Fouled fill, approach 6.5 K / make-up valve passing (S03) |
+| HWT-02 | Missed 60 °C cycle, tank bottom in the Legionella band (S04) |
+| VRV-07 / VRV-03 / VRV-12 | E3 high-pressure trip / U0 refrigerant shortage / U4 comms (S05) |
+| TFA-02 | Coil valve stuck part-open, humid mornings (S06) |
+| SPF-21 | Weekly stair-pressurisation test overdue (S07) |
 
 ## Architecture
 
@@ -102,13 +129,13 @@ server/src
   fdd/rules.ts         sample rules (condition + persistence timer + hypotheses + checks)
   fdd/engine.ts        24 h evaluation, onset search, analytics faults, building issue list
   analytics/           equipment (P01–P04), electrical (P05), energy & carbon (P06, P09),
-                       spaces (P07, P08, P12), safety (P10, P11, P13)
+                       spaces (P07, P08, P12), safety (P10, P11, P13), plant & leaks (S01–S07)
   api/                 REST routes, SSE live stream, approvals, playbooks, work orders, CSV
 web/src
   pages/Building.tsx   3D building, levels, floor-plate layers (temp / CO₂ / people / lux)
   pages/Ahu.tsx        cockpit shell: live schematic + 24 h replay
   pages/ahu/*          Monitor · Control · Diagnose · Analyse · Insights
-  pages/*              Customer asks · Energy & Carbon · Equipment · Electrical · Comfort & IAQ · Safety · Reports · Approvals
+  pages/*              Customer asks · Plant · Energy & Carbon · Equipment · Electrical · Comfort & IAQ · Safety · Reports · Approvals
 ```
 
 Analytics and rules only see `ahuSample()` and the point list. To go live, add a data

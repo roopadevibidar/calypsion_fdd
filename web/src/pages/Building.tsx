@@ -4,6 +4,7 @@ import { useApi, Fault } from '../api';
 import { mountBuilding, BuildingApi } from '../lib/building3d';
 import { C, SEV_C, SEV_L, f0, f1, zoneTc, hexA, ramp3 } from '../lib/format';
 import { FaultList, Seg, SevDot, PTag } from '../components/ui';
+import { WeatherPanel } from '../components/Weather';
 
 interface FloorSum { id: string; idx: number; title: string; use: string; areaM2: number; status: string; avgTemp: number | null; avgCo2: number | null; occPct: number | null; issues: number }
 interface Building { counts: Record<string, number>; floors: FloorSum[] }
@@ -13,6 +14,7 @@ interface FloorDetail {
   ahus: { id: string; name: string; serves: string; zones: string[]; status: string; on: boolean; tripped: boolean; line: string; faults: number }[];
   other: { name: string; kind: string; line: string; st: string }[];
   rooms: { id: string; seats: number }[]; gas: string[]; cams: string[];
+  leaks: { id: string; location: string; state: string; cause: string; wetPct: number }[];
   issues: Fault[];
 }
 
@@ -100,6 +102,7 @@ export function BuildingPage() {
             );
           })}
         </div>
+        <div style={{ position: 'absolute', left: 16, top: 150 }}><WeatherPanel compact /></div>
         <div className="mono t3" style={{ position: 'absolute', left: 16, bottom: 12, fontSize: 10.5, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {colorBy === 'status' && <div style={{ display: 'flex', gap: 14, color: C.t2 }}>{['crit', 'warn', 'data'].map(s => <span key={s} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><SevDot sev={s} />{SEV_L[s]}</span>)}<span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 8, height: 8, border: '1px solid #6F86A3' }} />NORMAL</span></div>}
           {colorBy === 'temp' && <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: C.t2 }}>22 °C<span style={{ width: 140, height: 8, background: `linear-gradient(90deg, ${zoneTc(22.5)}, ${zoneTc(25.5)}, ${zoneTc(27.5)})` }} />28 °C · avg zone temp</div>}
@@ -166,6 +169,17 @@ export function BuildingPage() {
                   <div style={{ flex: 1 }}><div><b>{o.name}</b> <span className="mono t3" style={{ fontSize: 10.5 }}>{o.kind}</span></div><div className="mono t2" style={{ fontSize: 11 }}>{o.line}</div></div>
                 </div>
               ))}
+              {F.leaks.length > 0 && (
+                <div style={{ marginTop: 8 }}>
+                  <span className="label">Water-leak sensors · {F.leaks.length}</span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+                    {F.leaks.map(l => {
+                      const col = l.state === 'leak' ? C.cr : l.state === 'cable-break' ? C.dq : l.cause !== 'none' ? C.am : C.t3;
+                      return <Link key={l.id} to="/safety#leaks" title={l.location} className="mono" style={{ fontSize: 10, padding: '1px 5px', border: `1px solid ${l.cause !== 'none' || l.state !== 'normal' ? col : 'var(--line)'}`, color: col }}>{l.id.replace('WLD ', 'WLD')} {l.state === 'leak' ? 'LEAK' : l.state === 'cable-break' ? 'CABLE' : l.cause !== 'none' ? 'WET' : ''}</Link>;
+                    })}
+                  </div>
+                </div>
+              )}
               {(F.rooms.length > 0 || F.gas.length > 0 || F.cams.length > 0) && (
                 <div className="mono t3" style={{ fontSize: 10.5, marginTop: 8, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                   {F.rooms.length > 0 && <Link to="/comfort#co2">Meeting rooms: {F.rooms.map(r => r.id).join(', ')} <PTag p="P07" /></Link>}

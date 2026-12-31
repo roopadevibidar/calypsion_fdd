@@ -9,6 +9,7 @@ import { unitEnergy, baseline } from './analytics/energy.js';
 import { roomsIaq, occupancy, comfort } from './analytics/spaces.js';
 import { gas, uv, pest } from './analytics/safety.js';
 import { PROBLEMS } from './api/problems.js';
+import { plantFindings, leaksView, weatherView } from './analytics/plant.js';
 
 const t = now();
 const issues = buildingIssues(t);
@@ -98,7 +99,7 @@ describe('customer problem statements', () => {
     expect(pest(t).cams.find(c => c.id === 'TC-6F-01')!.isNew).toBe(true);
   });
   it('every problem statement except P09 (a report) has a live finding', () => {
-    for (const p of PROBLEMS.filter(x => x.id !== 'P09')) expect(issues.some(i => i.problem === p.id), p.id).toBe(true);
+    for (const p of PROBLEMS.filter(x => x.id !== 'P09' && x.tier !== 'S')) expect(issues.some(i => i.problem === p.id), p.id).toBe(true);
   });
 });
 
@@ -109,4 +110,48 @@ describe('no false positives on healthy units', () => {
       expect(real.map(f => f.rule)).toEqual([]);
     });
   }
+});
+
+describe('site-walk findings (photos)', () => {
+  const pf = plantFindings(t);
+  const f = (p: string, equip: string) => pf.find(x => x.problem === p && x.equip === equip);
+  it('S01 condensation at the 5F AHU 02 energy valve is told apart from pipe leaks', () => {
+    const s = leaksView(t).sensors.find(x => x.id === 'WLD 31')!;
+    expect(s.cause).toBe('condensation');
+    expect(s.dpMargin!).toBeGreaterThan(3);
+  });
+  it('S02 leak sensors: continuous leak, usage overflow and cable break', () => {
+    const by = Object.fromEntries(leaksView(t).sensors.map(x => [x.id, x.cause]));
+    expect(by['WLD 02']).toBe('continuous');
+    expect(by['WLD 15']).toBe('usage');
+    expect(by['WLD 27']).toBe('cable');
+    expect(Object.values(by).filter(c => c !== 'none').length).toBe(4);
+  });
+  it('S03 fouled tower and passing make-up valve', () => {
+    expect(f('S03', 'CT-03')).toBeTruthy();
+    expect(pf.some(x => x.id === 'ctmk:CT-04')).toBe(true);
+    expect(pf.some(x => x.problem === 'S03' && ['CT-01', 'CT-02'].includes(x.equip))).toBe(false);
+  });
+  it('S04 Legionella risk only on the tank that missed disinfection', () => {
+    expect(f('S04', 'HWT-02')).toBeTruthy();
+    expect(f('S04', 'HWT-01')).toBeFalsy();
+  });
+  it('S05 VRV fault codes', () => {
+    expect(pf.filter(x => x.problem === 'S05').map(x => x.equip).sort()).toEqual(['VRV-03', 'VRV-07', 'VRV-12']);
+  });
+  it('S06 TFA with stuck valve, S07 overdue stair test', () => {
+    expect(f('S06', 'TFA-02')).toBeTruthy();
+    expect(pf.filter(x => x.problem === 'S06').length).toBe(1);
+    expect(f('S07', 'SPF-21')).toBeTruthy();
+    expect(f('S07', 'SPF-22')).toBeFalsy();
+  });
+  it('weather station: upland pressure, plausible psychrometrics', () => {
+    const w = weatherView(t).now;
+    expect(w.pressure).toBeGreaterThan(905);
+    expect(w.wb).toBeLessThan(w.db);
+    expect(w.dp).toBeLessThan(w.wb);
+  });
+  it('every site-walk item appears in the building issue list', () => {
+    for (const p of ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07']) expect(issues.some(i => i.problem === p), p).toBe(true);
+  });
 });

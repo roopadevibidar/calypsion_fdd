@@ -8,13 +8,13 @@ import { activePlaybook } from './overrides.js';
 
 const dayNo = (t: number) => Math.floor(localMidnight(t) / DAY);
 
-/** Outdoor dry-bulb °C. Warm-humid climate, peak around 15:00. */
+/** Outdoor dry-bulb °C. Upland climate (~900 m, site weather station reads ~913 hPa), peak around 15:00. */
 export function oat(t: number) {
   const l = local(t), dn = dayNo(t);
-  const swing = (rnd(dn, 1) - 0.5) * 3.2 + Math.sin(dn / 58) * 1.4; // day-to-day + seasonal drift
-  return 28.6 + swing + 3.6 * Math.sin((2 * Math.PI * (l.hour - 9)) / 24) + 0.35 * smooth(t / MIN, 3);
+  const swing = (rnd(dn, 1) - 0.5) * 2.6 + Math.sin(dn / 58) * 1.4; // day-to-day + seasonal drift
+  return 23.4 + swing + 4.3 * Math.sin((2 * Math.PI * (l.hour - 9)) / 24) + 0.3 * smooth(t / MIN, 3);
 }
-export const oaRh = (t: number) => clamp(78 - (oat(t) - 26) * 4.2 + 3 * smooth(t / MIN, 7), 40, 95);
+export const oaRh = (t: number) => clamp(88 - (oat(t) - 19) * 5.4 + 3 * smooth(t / MIN, 7), 30, 98);
 /** Cloud cover 0..1 (drives solar gain and glare). */
 export const cloud = (t: number) => clamp(0.25 + 0.5 * rnd(dayNo(t), 9) + 0.15 * smooth(t / MIN, 11), 0, 1);
 
@@ -46,4 +46,25 @@ export function scheduledOn(ahuId: string, floor: string, t: number) {
   const sb = activePlaybook('setback', floor, t);
   if (sb && ahuId.endsWith('AHU02')) return false; // low-occupancy floor: south unit off, north unit carries the floor
   return occDay && l.min >= start && l.min < end;
+}
+
+// ---------------------------------------------------------------- weather station
+/** Saturation vapour pressure, kPa (Magnus). */
+const pws = (T: number) => 0.61094 * Math.exp((17.625 * T) / (T + 243.04));
+export const dewPoint = (T: number, rh: number) => { const g = Math.log(Math.max(rh, 1) / 100) + (17.625 * T) / (T + 243.04); return (243.04 * g) / (17.625 - g); };
+/** Wet-bulb °C (Stull 2011; ±0.3 K for 5–99 %RH). */
+export const wetBulb = (T: number, rh: number) =>
+  T * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(T + rh) - Math.atan(rh - 1.676331) + 0.00391838 * rh ** 1.5 * Math.atan(0.023101 * rh) - 4.686035;
+/** Moist-air enthalpy kJ/kg at station pressure (hPa). */
+export const enthalpy = (T: number, rh: number, pHpa: number) => { const pv = (rh / 100) * pws(T), w = (0.622 * pv) / (pHpa / 10 - pv); return 1.006 * T + w * (2501 + 1.86 * T); };
+
+export interface Weather { t: number; db: number; rh: number; wb: number; dp: number; h: number; pressure: number; windMs: number; windDir: number; rainMm: number }
+/** Rooftop weather station (same quantities the BMS weather page shows, plus derived wet bulb, dew point, enthalpy). */
+export function weather(t: number): Weather {
+  const l = local(t), dn = dayNo(t), db = oat(t), rh = oaRh(t);
+  const pressure = 913 + 1.6 * Math.sin((2 * Math.PI * (l.hour - 10)) / 12) + (rnd(dn, 21) - 0.5) * 2;
+  const windMs = Math.max(0.2, 1.3 + 1.4 * Math.exp(-(((l.hour - 15) / 3.5) ** 2)) + 0.5 * smooth(t / MIN, 31));
+  const windDir = (112 + 25 * smooth(t / MIN / 3, 41) + 360) % 360;
+  const rainy = rnd(dn, 23) < 0.12 && l.hour > 16 && l.hour < 19.5;
+  return { t, db, rh, wb: wetBulb(db, rh), dp: dewPoint(db, rh), h: enthalpy(db, rh, pressure), pressure, windMs, windDir, rainMm: rainy ? 2.5 * rnd(dn, 24) : 0 };
 }

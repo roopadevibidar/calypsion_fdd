@@ -6,6 +6,7 @@ import { setSiteOffset } from '../lib/format';
 const NAV: [string, string][] = [
   ['/building', 'Building'],
   ['/problems', 'Customer asks'],
+  ['/plant', 'Plant'],
   ['/energy', 'Energy & Carbon'],
   ['/equipment', 'Equipment'],
   ['/electrical', 'Electrical'],
@@ -45,6 +46,7 @@ export function Layout() {
             <span className="chip am" style={{ borderColor: '#F2A93B66' }}>{c.warn} WARN</span>
             <span className="chip dq" style={{ borderColor: '#8DB4FF66' }}>{c.data} DATA</span>
           </div>}
+          {msg?.weather && <span className="t2" title="Roof weather station: dry bulb · RH · wet bulb">{msg.weather.db.toFixed(1)} °C · {msg.weather.rh} % · WB {msg.weather.wb.toFixed(1)}</span>}
           <span className="livedot cy"><i />LIVE</span>
           <span>{msg ? `${msg.day} ${msg.clock}` : '—'}</span>
         </div>

@@ -2,3 +2,7 @@ node_modules
 dist
 *.log
 .DS_Store
+
+# Site photos and BMS screenshots stay local until the owner decides to publish them (public repo)
+web/public/site/
+web/tsconfig.tsbuildinfo

@@ -13,6 +13,9 @@ import { roomsIaq, occupancy, comfort, floorZones } from '../analytics/spaces.js
 import { gas, uv, pest } from '../analytics/safety.js';
 import { COMMANDS, CmdKey, approvals, approvalView, requestWrite, requestPlaybook, decide, disablePlaybook, workOrders, createWorkOrder, SEED_LOG } from './actions.js';
 import { PROBLEMS } from './problems.js';
+import { weatherView, plantView, leaksView } from '../analytics/plant.js';
+import { weather } from '../sim/env.js';
+import { plantSample, vrvs, vrvSample, tfas, tfaSample, hotWater } from '../sim/plant.js';
 
 export const api = Router();
 const ok = (res: Response, body: unknown) => res.json(body);
@@ -57,7 +60,8 @@ api.get('/floors/:id', (req, res) => {
       return { id, name: a.name, serves: a.serves, zones: a.zones, status: sevOf(id), on: s.on, tripped: s.tripped, sat: s.sat, satSp: s.satSp, vfdHz: s.vfdHz, faults: issues.filter(i => i.ahu === id).length,
         line: s.tripped ? `TRIPPED · ${s.trip?.code} ${s.trip?.text}` : `SAT ${s.sat.toFixed(1)} °C · SP ${s.satSp.toFixed(1)} · fan ${s.on ? 'RUN' : 'OFF'}` };
     }),
-    other: f!.other,
+    other: f!.id === 'RF' ? roofEquipment(t) : f!.id === 'B1' ? basementEquipment(t) : f!.other,
+    leaks: leaksView(t).sensors.filter(x => x.floor === f!.id).map(x => ({ id: x.id, location: x.location, state: x.state, cause: x.cause, wetPct: x.wetPct })),
     rooms: f!.rooms.map(id => rooms[id]),
     gas: gasDetectors.filter(g => g.floor === f!.id).map(g => g.id),
     cams: thermalCams.filter(c => c.floor === f!.id).map(c => c.id),
@@ -265,6 +269,26 @@ api.get('/electrical', (_req, res) => {
 api.get('/comfort', (_req, res) => { const t = now(); ok(res, { rooms: roomsIaq(t), occupancy: occupancy(t), complaints: comfort(t) }); });
 api.get('/safety', (_req, res) => { const t = now(); ok(res, { gas: gas(t), uv: uv(t), pest: pest(t) }); });
 
+// ---------------------------------------------------------------- plant, leaks, weather (site walk)
+api.get('/weather', (_req, res) => ok(res, weatherView(now())));
+api.get('/plant', (_req, res) => ok(res, plantView(now())));
+api.get('/leaks', (_req, res) => ok(res, leaksView(now())));
+
+function roofEquipment(t: number) {
+  const p = plantSample(t), hw = hotWater(t), vr = vrvs.map(v => vrvSample(v, t)), tf = tfas.map(u => tfaSample(u.id, t));
+  const sev = (bad: boolean, crit = false) => (crit ? 'crit' : bad ? 'warn' : 'ok');
+  return [
+    { name: 'CT 01–04', kind: 'Cooling towers', line: `${p.ctRun} of 4 running · CWS ${Number.isFinite(p.cws) ? p.cws.toFixed(1) : '—'} °C · WB ${p.w.wb.toFixed(1)} °C`, st: sev(p.towers.some(c => (c.on && c.approach > 5.5) || c.overflow)) },
+    { name: 'HP 01–02 · HWT 01–02', kind: 'Heat pumps & hot-water tanks', line: hw.map(h => `${h.tank} ${h.top.toFixed(0)}/${h.bottom.toFixed(0)} °C`).join(' · '), st: sev(false, hw.some(h => h.bottom < 46 && t - h.lastCycle > 7.5 * DAY)) },
+    { name: 'VRV 01–16', kind: 'VRV outdoor units', line: `${vr.filter(v => v.on).length} running · ${vr.filter(v => v.error).length} with fault codes`, st: sev(vr.some(v => v.error), vr.some(v => v.error?.trip)) },
+    { name: 'TFA 01–04', kind: 'Treated fresh-air units', line: tf.map(u => `${u.id.slice(4)} dp ${u.supplyDp.toFixed(1)}`).join(' · ') + ' °C', st: sev(tf.some(u => u.on && u.supplyDp > u.dpTarget + 2)) },
+  ];
+}
+function basementEquipment(t: number) {
+  const p = plantSample(t);
+  return [{ name: 'CH 01–03', kind: 'Chillers · CHW pumps', line: `CHWS ${p.chws.toFixed(1)} °C · ${p.chRun} of 3 running · ${p.kwPerTr ? p.kwPerTr.toFixed(2) + ' kW/TR' : 'off'}`, st: 'ok' }];
+}
+
 // ---------------------------------------------------------------- reports
 api.get('/reports', (req, res) => {
   const t = now(), scope = String(req.query.scope ?? 'building');
@@ -300,7 +324,8 @@ api.get('/stream', (req, res) => {
   const id = req.query.ahu as string | undefined;
   const send = () => {
     const t = now();
-    const body: Record<string, unknown> = { t, clock: fmtClock(t), day: fmtDay(t), counts: summary(t) };
+    const w = weather(t);
+    const body: Record<string, unknown> = { t, clock: fmtClock(t), day: fmtDay(t), counts: summary(t), weather: { db: +w.db.toFixed(1), rh: Math.round(w.rh), wb: +w.wb.toFixed(1) } };
     if (id && ahus[id]) body.live = livePayload(id, t);
     res.write(`data: ${JSON.stringify(body)}\n\n`);
   };

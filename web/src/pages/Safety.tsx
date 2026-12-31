@@ -4,6 +4,7 @@ import { useApi } from '../api';
 import { C, SEV_C, f0, f1, clock } from '../lib/format';
 import { Panel, Kpi, Loading, PTag, SevPill, Callout, Bar } from '../components/ui';
 import { LineChart, Spark } from '../components/charts';
+import { LeaksSection } from './Leaks';
 
 interface Det { id: string; floor: string; location: string; gas: string; unit: string; l1: number; l2: number; value: number; level: string; trend: { t: number; v: number }[]; events: { from: number; to?: number; peak: number; level: string; label: string }[]; responses: { action: string; point: string; ok: boolean; at: number }[]; responseVerdict: string | null; sev: string }
 interface Uv { id: string; floor: string; name: string; fanOn: boolean; banks: boolean[]; intensity: number; outputPct: number; hours: number; lifePct: number; hoursLeft: number; doorOpen: boolean; doorEvents: { label: string; interlockOk: boolean }[]; issues: string[]; sev: string }
@@ -20,13 +21,15 @@ export function SafetyPage() {
   const alarms = G.detectors.filter(x => x.level !== 'normal');
   return (
     <div className="page">
-      <div className="page-head"><div><h1>Safety & building health</h1><p>Gas detection, UV-C lamps and pest activity, shown by zone next to the HVAC data. Calypsion reads the certified systems and partner sensors and checks that the building responded. It does not replace them.</p></div></div>
+      <div className="page-head"><div><h1>Safety & building health</h1><p>Water leaks, gas detection, UV-C lamps and pest activity, shown by zone next to the HVAC data. Calypsion reads the certified systems and partner sensors and checks that the building responded. It does not replace them.</p></div></div>
       <div className="grid g4">
         <Kpi label="Gas alarms now" value={alarms.length} sub={alarms.map(a => `${a.id} ${a.gas} ${a.level}`).join(' · ') || 'all normal'} color={alarms.length ? C.cr : C.t1} />
         <Kpi label="Failed alarm responses" value={G.detectors.filter(x => x.responseVerdict === 'failed').length} sub="programmed actions that did not happen" color={G.detectors.some(x => x.responseVerdict === 'failed') ? C.cr : C.t1} />
         <Kpi label="UV-C units needing service" value={U.units.filter(u => u.sev === 'warn').length} unit={`/ ${U.units.length}`} sub="bank failed or output < 70 %" />
         <Kpi label="Pest alerts" value={P.cams.filter(c => c.sev === 'warn').length} sub={P.cams.filter(c => c.isNew).map(c => 'new: ' + c.location).join(' · ') || '—'} />
       </div>
+
+      <LeaksSection />
 
       <div id="gas" className="grid g-1-2 anchor">
         <Panel title={<span>Gas detectors by zone <PTag p="P11" /></span>} pad={false} note={G.note}>

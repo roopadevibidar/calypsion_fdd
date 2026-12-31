@@ -34,7 +34,7 @@ export function useApi<T>(path: string | null, pollMs = 30_000) {
   return { data, error, reload: load };
 }
 
-export interface StreamMsg { t: number; clock: string; day: string; counts: Record<string, number>; live?: LivePayload }
+export interface StreamMsg { t: number; clock: string; day: string; counts: Record<string, number>; live?: LivePayload; weather?: { db: number; rh: number; wb: number } }
 export interface LivePayload { t: number; clock: string; s: AhuSample; pts: Record<string, { v: number | string | boolean | null; q: 'good' | 'stuck' | 'missing' }> }
 
 /** Server-sent live updates (clock, fault counts and optionally one unit's live sample). */
@@ -63,4 +63,4 @@ export interface AhuSample {
   filterDp: number; filterClogged: boolean; coilDp: number; chwVlv: number; chwFlow: number; chws: number; chwr: number; chwDt: number; coilKw: number;
   drainPan: boolean; uvBanks: boolean[]; uvIntensity: number; uvHours: number; uvDoorOpen: boolean; coolKwE: number; totalKw: number;
 }
-export interface Problem { id: string; title: string; words: string; tier: 'A' | 'B' | 'C'; route: string; where: string; how: string; open?: number; top?: Fault | null }
+export interface Problem { id: string; title: string; words: string; tier: 'A' | 'B' | 'C' | 'S'; route: string; where: string; how: string; photo?: string | null; open?: number; top?: Fault | null }
