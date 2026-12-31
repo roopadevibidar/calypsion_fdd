@@ -5,6 +5,7 @@ import { smooth, rnd, clamp, strSeed } from './noise.js';
 import { floorPeakOcc } from './scenarios.js';
 import { floors } from '../model.js';
 import { activePlaybook } from './overrides.js';
+import { SITE } from '../config.js';
 
 const dayNo = (t: number) => Math.floor(localMidnight(t) / DAY);
 
@@ -67,4 +68,28 @@ export function weather(t: number): Weather {
   const windDir = (112 + 25 * smooth(t / MIN / 3, 41) + 360) % 360;
   const rainy = rnd(dn, 23) < 0.12 && l.hour > 16 && l.hour < 19.5;
   return { t, db, rh, wb: wetBulb(db, rh), dp: dewPoint(db, rh), h: enthalpy(db, rh, pressure), pressure, windMs, windDir, rainMm: rainy ? 2.5 * rnd(dn, 24) : 0 };
+}
+
+/** Sun elevation and azimuth (degrees, azimuth clockwise from north) — NOAA simplified formulas. */
+export function sunPosition(t: number) {
+  const date = new Date(t), doy = Math.floor((t - Date.UTC(date.getUTCFullYear(), 0, 0)) / DAY);
+  const g = ((2 * Math.PI) / 365) * (doy - 1 + (date.getUTCHours() - 12) / 24);
+  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const utcMin = date.getUTCHours() * 60 + date.getUTCMinutes();
+  const tst = utcMin + eqt + 4 * SITE.lon, ha = ((tst / 4 - 180) * Math.PI) / 180, lat = (SITE.lat * Math.PI) / 180;
+  const cosZ = Math.sin(lat) * Math.sin(decl) + Math.cos(lat) * Math.cos(decl) * Math.cos(ha);
+  const zen = Math.acos(clamp(cosZ, -1, 1));
+  let az = (Math.acos(clamp((Math.sin(lat) * Math.cos(zen) - Math.sin(decl)) / (Math.cos(lat) * Math.sin(zen)), -1, 1)) * 180) / Math.PI;
+  az = ha > 0 ? (az + 180) % 360 : (540 - az) % 360;
+  return { elevation: 90 - (zen * 180) / Math.PI, azimuth: az };
+}
+
+const FACADE_NORMAL: Record<string, number> = { north: 0, east: 90, south: 180, west: 270 };
+/** Direct sun on a façade: cosine of the incidence angle (0 when the sun is behind it or below the horizon). */
+export function facadeSun(side: string, t: number) {
+  const n = FACADE_NORMAL[side]; if (n == null) return 0;
+  const sp = sunPosition(t); if (sp.elevation <= 1) return 0;
+  const e = (sp.elevation * Math.PI) / 180, a = ((sp.azimuth - n) * Math.PI) / 180;
+  return Math.max(0, Math.cos(e) * Math.cos(a));
 }

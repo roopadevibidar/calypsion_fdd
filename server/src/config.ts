@@ -2,6 +2,8 @@
 // only has to change this file and swap the data source.
 export const SITE = {
   code: 'TWA',
+  lat: Number(process.env.SITE_LAT ?? 12.97), // used for sun position (glare forecast)
+  lon: Number(process.env.SITE_LON ?? 77.59),
   name: 'Tower A',
   description: '14 levels + B1 + roof · 27 air handlers · Sauter BMS → LinkEdge → LinkIoT',
   utcOffsetMin: Number(process.env.SITE_UTC_OFFSET_MIN ?? 330), // local time = UTC + offset

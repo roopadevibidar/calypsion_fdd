@@ -51,6 +51,7 @@ export const plantScenario = {
     { id: 'VRV-12', code: 'U4', text: 'Indoor–outdoor communication error', from: at(T0, 9, 5), trip: false },
   ],
   tfaValveStuck: { id: 'TFA-02', from: d(6), pos: 32 }, // CHW valve stuck part-open → humid supply air
+  vrvAlwaysOn: { ids: ['VRV-11', 'VRV-13'], from: d(20) }, // amenity rooms left on a 24/7 schedule after an event
   spfLastTest: { 'SPF-21': d(9), 'SPF-22': d(2) } as Record<string, number>,
   /** Condensation: insulation cut back at the energy valve on 5F AHU 02 (as in the site photo). */
   condensation: { wld: 'WLD 31', ahu: '5F-AHU02', from: d(12) },
@@ -126,7 +127,8 @@ export function vrvSample(v: Vrv, t: number) {
   const f = plantScenario.vrvFaults.find(x => x.id === v.id && t >= x.from);
   const allDay = /Server|UPS|IDF|MDF|IOC|Security/.test(v.serves);
   const l = local(t);
-  const sched = allDay || ([1, 2, 3, 4, 5, 6].includes(l.dow) && l.hour >= 7.5 && l.hour < 19.5);
+  const ao = plantScenario.vrvAlwaysOn, forced = ao.ids.includes(v.id) && t >= ao.from;
+  const sched = allDay || forced || ([1, 2, 3, 4, 5, 6].includes(l.dow) && l.hour >= 7.5 && l.hour < 19.5);
   const on = sched && !(f?.trip);
   const load = clamp((allDay ? 0.55 : 0.35 + 0.5 * floorOcc('5F', t)) + 0.03 * (w.db - 25) + 0.05 * smooth(t / MIN, seed), 0.15, 1);
   const refrigerantLow = f?.code === 'U0';
@@ -134,7 +136,7 @@ export function vrvSample(v: Vrv, t: number) {
   const kw = on ? v.hp * 0.746 * 0.9 * (comp / 100) ** 1.15 / (refrigerantLow ? 0.82 : 1) : 0;
   const dischargeSh = on ? 18 + (refrigerantLow ? 17 : 0) + 2 * smooth(t / MIN, seed + 3) : NaN;
   const roomT = on ? 23.2 + (refrigerantLow ? 2.1 : 0) + 0.3 * smooth(t / MIN, seed + 5) : f?.trip && sched ? 23.5 + Math.min(5, (t - f.from) / HOUR * 1.1) : NaN;
-  return { id: v.id, serves: v.serves, hp: v.hp, on, sched, comp, kw, dischargeSh, roomT, error: f ? { code: f.code, text: f.text, since: f.from, trip: f.trip } : null, outdoorT: w.db };
+  return { id: v.id, serves: v.serves, hp: v.hp, on, sched, allDay, comp, kw, dischargeSh, roomT, error: f ? { code: f.code, text: f.text, since: f.from, trip: f.trip } : null, outdoorT: w.db };
 }
 
 // ---------------------------------------------------------------- TFA units

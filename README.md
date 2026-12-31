@@ -56,20 +56,22 @@ weather, gas detectors, UV-C lamps and thermal cameras. Scenarios inject the fau
 
 ## Where each problem statement is solved
 
+Each point now covers the whole site (AHUs, fresh-air units, VRV, chillers, pumps, cooling towers, heat pumps), not only the AHUs.
+
 | # | Customer ask | In the app | How |
 |---|---|---|---|
-| P01 | Motor monitoring | Equipment › Motors, AHU › Analyse, Electrical | Fan power vs affinity curve (fitted per unit, corrected for filter ΔP); ISO 10816 vibration zones; bearing temperature; health score and diagnosis (bearing wear / belt slip / imbalance) |
-| P02 | Coils internal | Equipment › Coils, AHU › Analyse, Diagnose | Coil air-side ΔP normalised to design airflow vs clean reference; approach; drain-pan high-level rule |
-| P03 | Scaling factor for chilled water | Equipment › Coils, AHU › Analyse | Coil UA from duty and LMTD, normalised for part load, trended 6 months; fouling factor; low CHW ΔT. Shows *unknown* when energy-valve data is untrustworthy |
-| P04 | Air leakage in ducts | Equipment › Ducts, AHU › Analyse, schematic | Supply airflow vs Σ VAV airflow; branch gap and static locate the leak; fan energy penalty and cost |
-| P05 | Power tripping identification | Electrical | Trip events from SF_TRIP + VFD fault code; clustered across units within 10 s; shared feeder → common-cause verdict; recurrence; feeder voltage sag; MCC thermography |
-| P06 | Energy per unit: prediction and insights | Energy & Carbon, AHU › Analyse / Insights | Per-unit regression baseline (run hours, degree-hours, occupancy) on a clean reference month; actual vs expected split into fan and cooling; 7-day forecast |
-| P07 | CO₂ in congested meeting rooms | Comfort & IAQ › Meeting rooms, floor plate CO₂ layer | Room CO₂ vs bookings; ASHRAE 62.1 ventilation need; cause (over-booked / AHU fresh-air damper closed); booking-linked DCV playbook with a simulated what-if |
-| P08 | Occupancy-based scenarios | Comfort & IAQ › Occupancy, floor plate occupancy layer | Runtime vs measured occupancy; empty-run hours and kWh; setback, optimal-start and CO₂-reset playbooks with annual savings; approved playbooks change the live simulation |
-| P09 | Sustainability | Energy & Carbon › Sustainability, ESG CSV | Monthly HVAC kWh and tCO₂e for 12 months; intensity per m²; carbon at risk from open faults; refrigerant Scope 1 note |
-| P10 | UV-C for airborne bacteria | Safety › UV-C, AHU schematic | Lamp bank status, intensity, hours vs rated life, door-interlock events. Verifies the lamps work, not the kill rate |
-| P11 | Gas leakage by zone / gas detection | Safety › Gas, building issues | Detector levels and alarms from the certified panel; checks that each programmed response happened (e.g. exhaust fan failed to start) |
-| P12 | Light glare / headaches | Comfort & IAQ › Complaints, floor plate lux layer | Complaint log joined to lux, CO₂, temperature, RH and TVOC at that time and place; factor lift vs baseline; integration recommendations (blinds, DALI/KNX, flicker survey) |
+| P01 | Motor monitoring | Equipment › Motors (41 motors), Plant, Electrical | AHU and TFA fans, cooling-tower fans, CHW and CW pumps: power vs fan/pump curve, ISO 10816 vibration zones, bearing temperature. Diagnoses bearing/gearbox wear, impeller wear or cavitation, belt slip, imbalance |
+| P02 | Coils internal | Equipment › Coils, AHU › Analyse, Diagnose | Coil air-side ΔP normalised for airflow, approach, drain-pan level, and pipework sweating at the energy valve (leak sensor + dew point) |
+| P03 | Scaling factor for chilled water | Equipment › Coils & Chillers, Plant | Two places: AHU coil UA from energy-valve flow and ΔT, and chiller condenser approach with fouling factor vs the 0.044 m²K/kW allowance, traced to cooling-tower water treatment (conductivity, blow-down) |
+| P04 | Air leakage in ducts | Equipment › Ducts, AHU › Analyse | Supply airflow vs Σ VAV airflow; branch gap and static locate the leak; 60-day trend; fan energy penalty and cost |
+| P05 | Power tripping identification | Electrical | Trips across AHU drives, tower fans, pumps and VRV; clustered by time and feeder (common cause vs single unit); recurrence; feeder voltage sag; MCC thermography; single-unit trips cross-checked against motor condition |
+| P06 | Energy per unit: prediction and insights | Energy & Carbon, AHU › Analyse | A model per unit for all 49 units (27 AHUs, 4 TFAs, 16 VRV, 2 heat pumps). Expected energy uses each unit's own schedule, so extra run hours show; 7-day forecast; central plant kWh and kW/TR, shared out by chilled water drawn |
+| P07 | CO₂ in congested meeting rooms | Comfort & IAQ › Meeting rooms | Room CO₂ vs bookings, ASHRAE 62.1 need, root cause (over-booking, AHU damper shut), booking-linked DCV what-if, and CO₂ sensor drift from empty-room night readings |
+| P08 | Occupancy-based scenarios | Comfort & IAQ › Occupancy | Runtime vs measured occupancy; setback / optimal-start / CO₂-reset playbooks with savings; VRV systems left on overnight in amenity rooms |
+| P09 | Sustainability | Energy & Carbon › Sustainability, ESG CSV | All HVAC (AHUs, TFAs, VRV, heat pumps) monthly kWh and tCO₂e by type; intensity; cooling-tower water use incl. the passing make-up valve; Scope 1 refrigerant estimates; carbon at risk |
+| P10 | UV-C for airborne bacteria | Safety › UV-C | Lamp banks, intensity, hours vs rated life, door interlock, weekly coverage (share of fan hours at full output). Verifies the lamps, not kill rate |
+| P11 | Gas leakage by zone / gas detection | Safety › Gas, Refrigerant | Certified-panel detector levels by zone with response verification; refrigerant inventory by room: full-leak concentration vs the EN 378 / ISO 5149 practical limit, where detectors are needed, leaks in progress |
+| P12 | Light glare / headaches | Comfort & IAQ › Glare, Complaints | Sun-position glare forecast per façade with a blind schedule; complaints joined to lux, CO₂, temperature, RH, TVOC with lift vs baseline; integration recommendations |
 | P13 | Thermography for rodents | Safety › Pest & thermal, Electrical | Partner thermal-camera detections per night; new-location alerts; the same integration watches MCC panels for hot spots |
 
 The **Customer asks** page in the app shows all 13 with live findings and links.
@@ -111,6 +113,12 @@ The app shows site photos next to the matching findings, loaded from `web/public
 | B1 chiller room | R-134a leak, exhaust fan EF-B1-02 did not start (P11) |
 | 9F west | Blinds up: glare and headache complaints on sunny afternoons (P12) |
 | 6F ceiling void | New rodent activity (P13) |
+| CT-02 fan / CWP-02 | Gearbox wear / pump impeller wear (P01) |
+| CH-02 + tower water | Condenser scaling, 4.1 K approach; blow-down stopped, 2,900 µS/cm (P03) |
+| CT-02 fan, VRV-07 | Single-unit trips alongside the feeder trips (P05) |
+| VRV-11 / VRV-13 | Amenity rooms left on 24/7 (P06, P08) |
+| MR-08B | CO₂ sensor reading ~+190 ppm (P07) |
+| VRV-15 | Charge too large for the small BMS room, no detector (P11) |
 | WLD 31 near 5F AHU 02 | Condensation at the energy valve (S01) |
 | WLD 02 / WLD 15 / WLD 27 | Continuous leak / pantry overflow at lunch / broken sensor cable (S02) |
 | CT-03 / CT-04 | Fouled fill, approach 6.5 K / make-up valve passing (S03) |
@@ -145,7 +153,7 @@ used by `analytics/electrical.ts`.
 
 ## Not built yet
 
-- Real BMS integration, persistence (state is in memory) and authentication. Approvals can be self-approved in demo mode.
+- Real BMS integration and authentication. Approvals, playbooks and work orders persist to `server/data/state.json` (`STATE_FILE` to change; gitignored). Approvals can be self-approved in demo mode.
 - Writes are simulated (they change the simulator, not a BMS).
 - Thresholds and the cause ranking are engineering defaults, not yet reviewed by the expert. The questionnaire still applies.
 - Thermal-camera, gas-panel and booking integrations are modelled as data feeds; vendor connectors are not written.

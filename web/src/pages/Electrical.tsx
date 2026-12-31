@@ -3,7 +3,7 @@ import { useApi } from '../api';
 import { C, f0, f1, clock } from '../lib/format';
 import { Panel, Kpi, Loading, PTag, Callout, SevPill } from '../components/ui';
 import { LineChart } from '../components/charts';
-import type { MotorHealth } from './types';
+import type { FleetMotor } from './Equipment';
 
 interface Elec {
   events: { id: string; ahu: string; floor: string; panel: string; at: number; code: string; text: string; resetAt?: number; manualReset: boolean; stillTripped: boolean; downMin: number }[];
@@ -14,7 +14,7 @@ interface Elec {
   findings: string[]; actions: string[];
   voltage: { panel: string; points: { t: number; v: number }[] };
   panels: { id: string; name: string; parent: string; feeds: string[]; trippedNow: string[] }[];
-  motors: MotorHealth[];
+  motors: FleetMotor[];
 }
 const unit = (id: string) => id.replace('-AHU0', ' AHU 0');
 
@@ -26,7 +26,7 @@ export function ElectricalPage() {
   const common = E.clusters.filter(c => c.verdict === 'common-cause');
   return (
     <div className="page">
-      <div className="page-head"><div><h1>Electrical · power trips <PTag p="P05" /></h1><p>Drive trips come from the BMS event log (fan trip status and VFD fault codes). Trips on several units within seconds are grouped; when they share a feeder, the cause is upstream of the units rather than in the motors.</p></div></div>
+      <div className="page-head"><div><h1>Electrical · power trips <PTag p="P05" /></h1><p>Trips across the whole site: AHU drives, cooling-tower fans, pumps and VRV systems, from the BMS event log and the VRV gateway. Trips on several units within seconds are grouped; when they share a feeder, the cause is upstream of the units rather than in the motors.</p></div></div>
       <div className="grid g4">
         <Kpi label="Units tripped now" value={E.trippedNow.length} sub={E.trippedNow.map(t => unit(t.id)).join(', ') || 'none'} color={E.trippedNow.length ? C.cr : C.t1} />
         <Kpi label="Trip events · 30 days" value={E.events.length} sub={`${E.clusters.length} incidents`} />
@@ -51,7 +51,7 @@ export function ElectricalPage() {
           <tbody>{E.clusters.map(c => (
             <tr key={c.id}>
               <td className="mono">{c.label}</td>
-              <td>{c.units.map(u => <Link key={u} to={`/ahu/${u}/diagnose`} style={{ marginRight: 8 }}>{unit(u)}</Link>)}</td>
+              <td>{c.units.map(u => <Link key={u} to={/^\d+F-AHU/.test(u) ? `/ahu/${u}/diagnose` : /^VRV/.test(u) ? '/plant#vrv' : '/equipment#motors'} style={{ marginRight: 8 }}>{unit(u)}</Link>)}</td>
               <td className="mono">{c.commonPanel ?? c.panels.join(', ')}</td>
               <td className="mono">{c.code} <span className="t2">{c.text}</span></td>
               <td>{c.verdict === 'common-cause' ? <SevPill sev="warn" label="COMMON CAUSE" /> : <SevPill sev="data" label="SINGLE UNIT" />}</td>
@@ -85,12 +85,12 @@ export function ElectricalPage() {
           {E.hot.length > 0 && <Callout color={C.cr}>{E.hot[0].label} is above the 70 °C limit. Inspect and re-torque at the next shutdown window; this is the likely source of the feeder voltage dips.</Callout>}
         </Panel>
       </div>
-      <Panel title={<span>Motors on tripping feeders <PTag p="P01" /></span>} pad={false} right={<Link to="/equipment#motors" className="mono" style={{ fontSize: 10.5 }}>ALL MOTORS →</Link>} note="Single-unit trips (overcurrent) point at the motor or drive. Check motor health before resetting repeatedly.">
+      <Panel title={<span>Motors that tripped or need attention <PTag p="P01" /></span>} pad={false} right={<Link to="/equipment#motors" className="mono" style={{ fontSize: 10.5 }}>ALL MOTORS →</Link>} note="Single-unit trips (overcurrent) point at the motor or drive. Check motor health before resetting repeatedly.">
         <table className="t">
-          <thead><tr><th>Unit</th><th className="r">Health</th><th className="r">Current</th><th className="r">Power vs curve</th><th className="r">Vibration</th><th>Diagnosis</th></tr></thead>
-          <tbody>{E.motors.filter(m => E.events.some(e => e.ahu === m.id) || m.status !== 'ok').map(m => (
-            <tr key={m.id} className="click" onClick={() => nav(`/ahu/${m.id}/analyse`)}>
-              <td><b>{m.floor} {m.name}</b></td><td className="r num">{m.score}</td><td className="r num">{f0(m.ampsNow)} A</td>
+          <thead><tr><th>Motor</th><th className="r">Health</th><th className="r">Power</th><th className="r">Power vs curve</th><th className="r">Vibration</th><th>Diagnosis</th></tr></thead>
+          <tbody>{E.motors.filter(m => E.events.some(e => e.ahu === m.unit || e.ahu === m.id) || m.status === 'alert' || m.status === 'danger').map(m => (
+            <tr key={m.id} className="click" onClick={() => nav(m.type === 'AHU fan' ? `/ahu/${m.unit}/analyse` : '/equipment#motors')}>
+              <td><b>{m.id.replace('-AHU0', ' AHU 0')}</b> <span className="t3" style={{ fontSize: 11 }}>{m.type}</span></td><td className="r num">{m.status === 'off' ? '—' : m.score}</td><td className="r num">{f1(m.kwNow)} kW</td>
               <td className="r num">{m.residualPct >= 0 ? '+' : ''}{f0(m.residualPct)} %</td><td className="r num">{f1(m.vib)} mm/s</td>
               <td className="t2" style={{ fontSize: 12 }}>{m.diagnosis}</td>
             </tr>))}</tbody>

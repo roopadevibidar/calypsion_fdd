@@ -2,29 +2,24 @@
 import { zones, rooms, ahus, Zone, gasDetectors, thermalCams } from '../model.js';
 import { MIN, DAY, HOUR, local, localMidnight, T0 } from './time.js';
 import { smooth, clamp, strSeed, rnd } from './noise.js';
-import { floorOcc, cloud, oat } from './env.js';
+import { floorOcc, cloud, oat, facadeSun } from './env.js';
 import { ahuSample } from './ahu.js';
-import { bookingsFor, glareZones, gasScenario, failedResponses, pestScenario, hotspotScenario } from './scenarios.js';
+import { bookingsFor, glareZones, gasScenario, failedResponses, pestScenario, hotspotScenario, co2SensorDrift } from './scenarios.js';
 import { activePlaybook } from './overrides.js';
 
 // ---------------------------------------------------------------- zones
 export interface ZoneSample { t: number; temp: number; sp: number; co2: number; rh: number; occ: number; people: number; lux: number; tvoc: number; glare: boolean; vavPct: number }
 
-/** Direct sun on a façade, 0..1, by local hour. */
-function sun(side: Zone['side'], hour: number) {
-  const g = (c: number, w: number) => Math.exp(-(((hour - c) / w) ** 2));
-  if (side === 'west') return g(16, 1.6);
-  if (side === 'east') return g(9, 1.6);
-  if (side === 'south') return 0.35 * g(12.5, 2.6);
-  if (side === 'north') return 0.08 * g(12.5, 3);
-  return 0;
+/** Direct sun on a façade, 0..1, from the sun position (same geometry as the glare forecast). */
+function sun(side: Zone['side'], t: number) {
+  return facadeSun(side, t);
 }
 
 export function zoneSample(z: Zone, t: number): ZoneSample {
   const s = ahuSample(ahus[z.ahu], t);
   const l = local(t), seed = strSeed(z.id), n = (k: number) => smooth(t / MIN, seed + k * 13);
   const occ = floorOcc(z.floor, t) * (0.8 + 0.4 * rnd(seed, 1));
-  const solar = sun(z.side, l.hour) * (1 - 0.7 * cloud(t));
+  const solar = sun(z.side, t) * (1 - 0.7 * cloud(t));
   // Supply-air shortfall warms the zone toward return temperature.
   const short = s.on ? clamp((s.sat - s.satSp) / 15, 0, 1) : 0;
   const temp = s.on
@@ -81,12 +76,14 @@ function roomDay(roomId: string, day: number, whatIfDcv = false) {
   return out;
 }
 export const clearRoomCache = () => roomCache.clear();
+/** Sensor error added to what the BMS reports (true CO₂ + offset). */
+export const co2Offset = (roomId: string, t: number) => (roomId === co2SensorDrift.room && t >= co2SensorDrift.from ? co2SensorDrift.ppm : 0);
 
 /** CO₂ / people / airflow series for a room day at `stepMin`, up to `upto`. Optionally with DCV forced on. */
 export function roomSeries(roomId: string, day: number, upto: number, stepMin = 5, whatIfDcv = false) {
   const [co2, ppl, vav] = roomDay(roomId, day, whatIfDcv);
   const out: { t: number; co2: number; people: number; vavLs: number }[] = [];
-  for (let m = 0; m < 1440; m += stepMin) { const t = day + m * MIN; if (t > upto) break; out.push({ t, co2: co2[m], people: ppl[m], vavLs: vav[m] }); }
+  for (let m = 0; m < 1440; m += stepMin) { const t = day + m * MIN; if (t > upto) break; out.push({ t, co2: co2[m] + co2Offset(roomId, t), people: ppl[m], vavLs: vav[m] }); }
   return out;
 }
 
@@ -97,7 +94,7 @@ export function roomSample(roomId: string, t: number): RoomSample {
   const r = rooms[roomId];
   const booking = bookings(roomId, day).find(b => t >= b.start && t < b.end);
   const zs = zoneSample(zones[r.zone], t);
-  return { t, co2: co2[m], people: ppl[m], vavLs: vav[m], temp: zs.temp + ppl[m] * 0.08, booking };
+  return { t, co2: co2[m] + co2Offset(roomId, t), people: ppl[m], vavLs: vav[m], temp: zs.temp + ppl[m] * 0.08, booking };
 }
 
 // ---------------------------------------------------------------- gas detection (P11)

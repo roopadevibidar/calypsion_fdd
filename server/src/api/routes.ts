@@ -14,6 +14,7 @@ import { gas, uv, pest } from '../analytics/safety.js';
 import { COMMANDS, CmdKey, approvals, approvalView, requestWrite, requestPlaybook, decide, disablePlaybook, workOrders, createWorkOrder, SEED_LOG } from './actions.js';
 import { PROBLEMS } from './problems.js';
 import { weatherView, plantView, leaksView } from '../analytics/plant.js';
+import { motorFleet, chillersView, otherUnitsEnergy, plantEnergyToday, sustainabilityExtra, refrigerantRisk, co2SensorHealth, vrvAfterHours, uvCoverage, glareForecast } from '../analytics/site.js';
 import { weather } from '../sim/env.js';
 import { plantSample, vrvs, vrvSample, tfas, tfaSample, hotWater } from '../sim/plant.js';
 
@@ -251,8 +252,8 @@ api.post('/workorders', (req, res) => {
 });
 
 // ---------------------------------------------------------------- problem-statement modules
-api.get('/energy', (_req, res) => ok(res, fleetEnergy(now())));
-api.get('/sustainability', (_req, res) => ok(res, carbon(now())));
+api.get('/energy', (_req, res) => { const t = now(); ok(res, { ...fleetEnergy(t), others: otherUnitsEnergy(t), plant: plantEnergyToday(t) }); });
+api.get('/sustainability', (_req, res) => { const t = now(); ok(res, { ...carbon(t), all: sustainabilityExtra(t) }); });
 api.get('/sustainability.csv', (_req, res) => {
   const c = carbon(now());
   const rows = [['month', 'hvac_kwh', 'fan_kwh', 'cooling_kwh', 'tco2e', 'days'], ...c.months.map(m => [m.key, m.kwh.toFixed(0), m.fanKwh.toFixed(0), m.coolKwh.toFixed(0), m.tco2e.toFixed(2), m.days])];
@@ -260,18 +261,18 @@ api.get('/sustainability.csv', (_req, res) => {
 });
 api.get('/equipment', (_req, res) => {
   const t = now();
-  ok(res, { motors: fleet(motorHealth, t), coils: fleet(coilHealth, t).map(({ dpTrend, uaTrend, ...c }) => c), ducts: fleet(ductLeak, t).map(({ trend, ...d }) => d) });
+  ok(res, { fleet: motorFleet(t).map(({ trend, ...m }) => (m.status === 'ok' || m.status === 'off' ? m : { ...m, trend })), chillers: chillersView(t), motors: fleet(motorHealth, t), coils: fleet(coilHealth, t).map(({ dpTrend, uaTrend, ...c }) => c), ducts: fleet(ductLeak, t) });
 });
 api.get('/electrical', (_req, res) => {
   const t = now();
-  ok(res, { ...electrical(t), motors: fleet(motorHealth, t).map(({ trend, ...m }) => m) });
+  ok(res, { ...electrical(t), motors: motorFleet(t).map(({ trend, ...m }) => m) });
 });
-api.get('/comfort', (_req, res) => { const t = now(); ok(res, { rooms: roomsIaq(t), occupancy: occupancy(t), complaints: comfort(t) }); });
-api.get('/safety', (_req, res) => { const t = now(); ok(res, { gas: gas(t), uv: uv(t), pest: pest(t) }); });
+api.get('/comfort', (_req, res) => { const t = now(); ok(res, { rooms: roomsIaq(t), occupancy: occupancy(t), complaints: comfort(t), co2Health: co2SensorHealth(t), vrvAfterHours: vrvAfterHours(t), glare: glareForecast(t) }); });
+api.get('/safety', (_req, res) => { const t = now(); ok(res, { gas: gas(t), uv: uv(t), pest: pest(t), refrigerant: refrigerantRisk(t), uvCoverage: uvCoverage(t) }); });
 
 // ---------------------------------------------------------------- plant, leaks, weather (site walk)
 api.get('/weather', (_req, res) => ok(res, weatherView(now())));
-api.get('/plant', (_req, res) => ok(res, plantView(now())));
+api.get('/plant', (_req, res) => { const t = now(); ok(res, { ...plantView(t), chillers: chillersView(t), plantEnergy: plantEnergyToday(t), motors: motorFleet(t).filter(m => m.type !== 'AHU fan').map(({ trend, ...m }) => m) }); });
 api.get('/leaks', (_req, res) => ok(res, leaksView(now())));
 
 function roofEquipment(t: number) {

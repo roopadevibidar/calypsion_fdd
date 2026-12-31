@@ -128,3 +128,6 @@ export const hotspotScenario: Record<string, { label: string; base: number; rise
 };
 
 export const MINUTE = MIN;
+
+/** A meeting-room CO₂ sensor that has drifted high (reads +190 ppm) — P07 sensor health. */
+export const co2SensorDrift = { room: 'MR-08B', from: T0 - 40 * DAY, ppm: 190 };

@@ -155,3 +155,61 @@ describe('site-walk findings (photos)', () => {
     for (const p of ['S01', 'S02', 'S03', 'S04', 'S05', 'S06', 'S07']) expect(issues.some(i => i.problem === p), p).toBe(true);
   });
 });
+
+import { motorFleet, chillersView, otherUnitsEnergy, co2SensorHealth, vrvAfterHours, refrigerantRisk, glareForecast, sustainabilityExtra, uvCoverage } from './analytics/site.js';
+
+describe('whole-site rework', () => {
+  it('P01 covers every motor and flags only the worn ones', () => {
+    const f = motorFleet(t);
+    expect(f.length).toBe(27 + 14);
+    const flagged = f.filter(m => m.status === 'alert' || m.status === 'danger').map(m => m.id).sort();
+    expect(flagged).toEqual(['7F-AHU02 fan', 'CT-02 fan', 'CWP-02']);
+    expect(f.find(m => m.id === 'CWP-02')!.residualPct).toBeLessThan(-10);
+  });
+  it('P03 scaling found in the CH-02 condenser, with tower water treatment as the cause', () => {
+    const c = chillersView(t);
+    const ch2 = c.now.find(x => x.id === 'CH-02')!;
+    expect(ch2.foulingM2KperKw).toBeGreaterThan(0.1);
+    expect(c.now.filter(x => x.on && x.foulingM2KperKw > 0.066).map(x => x.id)).toEqual(['CH-02']);
+    expect(c.water.conductivity).toBeGreaterThan(c.water.target);
+  });
+  it('P05 plant and VRV trips appear as single-unit incidents', () => {
+    const e = electrical(t);
+    const singles = e.clusters.filter(c => c.verdict === 'single-unit').map(c => c.units[0]);
+    expect(singles).toContain('VRV-07');
+    expect(singles).toContain('CT-02 fan');
+  });
+  it('P06 every non-AHU unit has a model; the faulty ones deviate', () => {
+    const u = otherUnitsEnergy(t);
+    expect(u.length).toBe(4 + 16 + 2);
+    expect(u.filter(x => x.flag === 'high').map(x => x.id).sort()).toEqual(['VRV-03', 'VRV-11', 'VRV-13']);
+    expect(u.filter(x => x.kind === 'Heat pump').every(x => x.flag === 'ok')).toBe(true);
+  });
+  it('P07 only the drifted CO₂ sensor is flagged', () => {
+    expect(co2SensorHealth(t).filter(s => s.drift !== 'ok').map(s => s.id)).toEqual(['MR-08B']);
+  });
+  it('P08 VRV left on 24/7 in amenity rooms', () => {
+    expect(vrvAfterHours(t).filter(v => v.flag).map(v => v.id).sort()).toEqual(['VRV-11', 'VRV-13']);
+  });
+  it('P09 whole-HVAC scope includes VRV, TFA and heat pumps, plus water and Scope 1', () => {
+    const s = sustainabilityExtra(t);
+    expect(s.byKind.vrv).toBeGreaterThan(0);
+    expect(s.byKind.tfa).toBeGreaterThan(0);
+    expect(s.water.totalM3).toBeGreaterThan(1000);
+    expect(s.scope1[0].tco2e!).toBeGreaterThan(1);
+  });
+  it('P10 UV coverage drops only where a bank failed', () => {
+    expect(uvCoverage(t).filter(u => u.coveragePct < 90).map(u => u.id)).toEqual(['8F-AHU02']);
+  });
+  it('P11 refrigerant charge over the practical limit only in the small BMS room', () => {
+    expect(refrigerantRisk(t).filter(r => r.over && !r.detector).map(r => r.id)).toEqual(['VRV-15']);
+  });
+  it('P12 west-façade glare window is in the late afternoon', () => {
+    const w = glareForecast(t).windows.find(x => x.side === 'west')!;
+    expect(w.from).not.toBeNull();
+    const h = (w.from! - localDay(t)) / 3600e3;
+    expect(h).toBeGreaterThan(14);
+    expect(h).toBeLessThan(18);
+  });
+});
+import { localMidnight as localDay } from './sim/time.js';

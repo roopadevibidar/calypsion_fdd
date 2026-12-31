@@ -147,10 +147,15 @@ export const panels: Panel[] = [
   { id: 'MCC-2/F2', name: 'MCC-2 feeder 2', parent: 'MSB-2', feeds: [] },
   { id: 'MCC-3/F1', name: 'MCC-3 feeder 1', parent: 'MSB-2', feeds: [] },
   { id: 'MCC-3/F2', name: 'MCC-3 feeder 2', parent: 'MSB-2', feeds: [] },
+  { id: 'MCC-P/F1', name: 'Plant MCC feeder 1 · CT fans, CW pumps', parent: 'MSB-2', feeds: [] },
+  { id: 'MCC-P/F2', name: 'Plant MCC feeder 2 · CHW pumps', parent: 'MSB-2', feeds: [] },
+  { id: 'DB-RF', name: 'Roof DB · VRV, heat pumps, TFAs', parent: 'MSB-1', feeds: [] },
 ];
 // Level 4 AHU 01 is wired to feeder 1 with level 3 — the trip scenario relies on it.
 ahus['4F-AHU01'].panel = 'MCC-1/F1';
 for (const a of Object.values(ahus)) panels.find(p => p.id === a.panel)!.feeds.push(a.id);
+/** Add non-AHU loads to a feeder (called by the site model). */
+export const feedPanel = (panel: string, unit: string) => { const p = panels.find(x => x.id === panel); if (p && !p.feeds.includes(unit)) p.feeds.push(unit); };
 
 export const gasDetectors: GasDetector[] = [
   { id: 'B1-GD-01', floor: 'B1', location: 'Chiller room · CH 01', gas: 'R-134a', unit: 'ppm', l1: 300, l2: 1000, response: [{ action: 'Plant-room exhaust EF-B1-01 ON', point: 'EF-B1-01.ST' }, { action: 'Alarm to FACP', point: 'FACP.Z-B1' }] },

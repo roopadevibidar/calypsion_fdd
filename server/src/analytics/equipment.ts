@@ -8,6 +8,7 @@ import { MIN, DAY, HOUR, localMidnight, fmtDay, at } from '../sim/time.js';
 import { memo, once } from './cache.js';
 import { avg, clamp } from '../sim/noise.js';
 import { scenarios } from '../sim/scenarios.js';
+import { wlds, wldState } from '../sim/plant.js';
 
 const median = (a: number[]) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
@@ -127,6 +128,8 @@ export function coilHealth(id: string, t: number): CoilHealth {
     if (airSide !== 'clean') { diagnosis.push(`Coil air-side ΔP is ${dpRatio.toFixed(2)}× its clean value at the same airflow: fins are loading with dirt.`); actions.push('Clean coil fins (foam/low-pressure wash); check filter bypass and seals.'); }
     if (waterSide === 'scaling') { diagnosis.push(`Heat-transfer coefficient (UA) is ${uaLossPct!.toFixed(0)} % below its reference, and CHW ΔT has fallen to ${recentDt.toFixed(1)} K (design 5.5 K). Scale is building up on the water side.`); actions.push('Chemically descale the coil tubes; review water treatment (conductivity, inhibitor dosing) for this riser.'); }
     if (s.drainPan || drainEvents) { diagnosis.push(`Drain-pan high level ${s.drainPan ? 'active now' : 'cleared'} (${drainEvents} event${drainEvents === 1 ? '' : 's'} today). Risk of overflow into the ceiling and microbial growth.`); actions.push('Clear the condensate trap and drain line; check pan slope.'); }
+    const wetNear = wlds.filter(w => w.nearAhu === id && wldState(w, t) === 'leak');
+    if (wetNear.length) { diagnosis.push(`Leak sensor ${wetNear.map(w => w.id).join(', ')} under this unit's chilled-water pipework is wet while the coil draws chilled water: the pipe is sweating where insulation is broken (see Safety · Water leaks).`); actions.push('Re-insulate the energy valve and flanges with closed-cell insulation and vapour barrier.'); }
     if (evQ !== 'good') diagnosis.push('Energy-valve points are not trustworthy (frozen at 0.0), so water-side condition cannot be assessed.');
     if (!diagnosis.length) diagnosis.push('Coil is clean on both sides and draining normally.');
     return {

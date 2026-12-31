@@ -9,7 +9,8 @@ import { LeaksSection } from './Leaks';
 interface Det { id: string; floor: string; location: string; gas: string; unit: string; l1: number; l2: number; value: number; level: string; trend: { t: number; v: number }[]; events: { from: number; to?: number; peak: number; level: string; label: string }[]; responses: { action: string; point: string; ok: boolean; at: number }[]; responseVerdict: string | null; sev: string }
 interface Uv { id: string; floor: string; name: string; fanOn: boolean; banks: boolean[]; intensity: number; outputPct: number; hours: number; lifePct: number; hoursLeft: number; doorOpen: boolean; doorEvents: { label: string; interlockOk: boolean }[]; issues: string[]; sev: string }
 interface Cam { id: string; floor: string; location: string; partner: string; nights: { day: string; count: number }[]; lastNight: number; isNew: boolean; avgRecent: number; sev: string; text: string }
-interface Safety { gas: { detectors: Det[]; note: string; scope1: { id: string; text: string }[] }; uv: { units: Uv[]; note: string; replaceSoon: string[] }; pest: { cams: Cam[]; elec: { id: string; location: string; spots: { label: string; tempC: number; hot: boolean }[] }[]; note: string } }
+interface Refr { id: string; gas: string; chargeKg: number; room: string; roomM3: number | null; limit: number; detector: boolean; concentration: number; ratio: number; over: boolean; leakSuspected: boolean; gwp: number; tco2eCharge: number; sev: string; note: string }
+interface Safety { refrigerant: Refr[]; uvCoverage: { id: string; coveragePct: number }[]; gas: { detectors: Det[]; note: string; scope1: { id: string; text: string }[] }; uv: { units: Uv[]; note: string; replaceSoon: string[] }; pest: { cams: Cam[]; elec: { id: string; location: string; spots: { label: string; tempC: number; hot: boolean }[] }[]; note: string } }
 
 export function SafetyPage() {
   const d = useApi<Safety>('/safety', 30_000);
@@ -67,10 +68,28 @@ export function SafetyPage() {
         </Panel>
       </div>
 
+      <Panel id="refrigerant" title={<span>Refrigerant by zone · leak risk <PTag p="P11" /></span>} pad={false}
+        note="Concentration if the whole charge leaked into the smallest room the system serves, against the practical limit (EN 378 / ISO 5149: R-410A 0.44 kg/m³, R-134a 0.25 kg/m³). Above the limit, the room needs a refrigerant detector with alarm and ventilation.">
+        <div className="tablewrap" style={{ maxHeight: 360 }}>
+          <table className="t">
+            <thead><tr><th>System</th><th>Gas</th><th className="r">Charge</th><th>Smallest room</th><th className="r">Full-leak conc.</th><th>vs limit</th><th>Detector</th><th>Status</th></tr></thead>
+            <tbody>{[...d.data.refrigerant].sort((a, b) => b.ratio - a.ratio).map(r => (
+              <tr key={r.id} title={r.note}>
+                <td><b className="mono">{r.id}</b></td><td className="mono t2">{r.gas}</td><td className="r num">{f1(r.chargeKg)} kg</td>
+                <td className="t2">{r.room}{r.roomM3 ? ` · ${f0(r.roomM3)} m³` : ''}</td>
+                <td className="r num" style={{ color: r.over ? C.am : C.t1 }}>{r.roomM3 ? r.concentration.toFixed(2) + ' kg/m³' : 'outdoor'}</td>
+                <td style={{ width: 130 }}>{r.roomM3 ? <Bar value={Math.min(r.ratio, 1.5)} max={1.5} color={r.over ? C.am : '#18A0B6'} /> : null}</td>
+                <td className="mono" style={{ fontSize: 10.5, color: r.detector ? C.cy : r.over ? C.am : C.t3 }}>{r.detector ? 'YES' : r.over ? 'NEEDED' : 'no'}</td>
+                <td>{r.leakSuspected ? <SevPill sev="warn" label="LEAK" /> : r.over && !r.detector ? <SevPill sev="warn" label="OVER LIMIT" /> : <span className="mono t3" style={{ fontSize: 10 }}>OK</span>}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+      </Panel>
+
       <Panel id="uv" title={<span>UV-C lamps in air handlers <PTag p="P10" /></span>} pad={false} note={U.note}>
         <div className="tablewrap">
           <table className="t">
-            <thead><tr><th>Unit</th><th>Banks</th><th className="r">Intensity now</th><th>Lamp output vs new</th><th className="r">Hours used</th><th className="r">Hours left</th><th>Door interlock</th><th>Status</th></tr></thead>
+            <thead><tr><th>Unit</th><th>Banks</th><th className="r">Intensity now</th><th>Lamp output vs new</th><th className="r">Hours used</th><th className="r">Hours left</th><th>Door interlock</th><th className="r">Coverage 7 d</th><th>Status</th></tr></thead>
             <tbody>{U.units.map(u => (
               <tr key={u.id}>
                 <td><Link to={`/ahu/${u.id}/monitor`}><b>{u.floor} {u.name}</b></Link></td>
@@ -80,6 +99,7 @@ export function SafetyPage() {
                 <td className="r num">{f0(u.hours)}</td>
                 <td className="r num" style={{ color: u.hoursLeft < 1000 ? C.am : C.t2 }}>{f0(u.hoursLeft)}</td>
                 <td className="mono" style={{ fontSize: 10.5 }}>{u.doorEvents.length ? u.doorEvents.map(e => `${e.label} ✓ lamps cut`).join(' · ') : u.doorOpen ? 'OPEN' : 'closed'}</td>
+                <td className="r num" style={{ color: (d.data!.uvCoverage.find(c => c.id === u.id)?.coveragePct ?? 100) < 90 ? C.am : C.t2 }}>{f0(d.data!.uvCoverage.find(c => c.id === u.id)?.coveragePct ?? 100)} %</td>
                 <td>{u.sev === 'ok' ? <span className="mono t3" style={{ fontSize: 10 }}>OK</span> : <span title={u.issues.join(' ')}><SevPill sev={u.sev} label={u.sev === 'warn' ? (u.banks.some(b => !b) && u.fanOn ? 'BANK OFF' : 'REPLACE') : 'EVENT'} /></span>}</td>
               </tr>))}</tbody>
           </table>

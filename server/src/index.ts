@@ -6,6 +6,7 @@ import { api } from './api/routes.js';
 import { now, fmtDay, fmtClock, SIM_MODE } from './sim/time.js';
 import { buildingIssues } from './fdd/engine.js';
 import { carbon } from './analytics/energy.js';
+import { sustainabilityExtra, siteFindings } from './analytics/site.js';
 
 const app = express();
 app.use(express.json());
@@ -24,5 +25,5 @@ app.listen(port, () => {
   const t = now();
   console.log(`Calypsion FDD API on http://localhost:${port} · sim ${SIM_MODE} · ${fmtDay(t)} ${fmtClock(t)}${webDist ? ' · serving web/dist' : ''}`);
   // Warm caches in the background so the first page load is fast.
-  setTimeout(() => { const s = Date.now(); buildingIssues(now()); carbon(now()); console.log(`warm-up done in ${Date.now() - s} ms`); }, 10);
+  setTimeout(() => { const s = Date.now(); buildingIssues(now()); carbon(now()); sustainabilityExtra(now()); siteFindings(now()); console.log(`warm-up done in ${Date.now() - s} ms`); }, 10);
 });

@@ -6,3 +6,4 @@ dist
 # Site photos and BMS screenshots stay local until the owner decides to publish them (public repo)
 web/public/site/
 web/tsconfig.tsbuildinfo
+server/data/

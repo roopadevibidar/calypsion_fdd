@@ -5,6 +5,7 @@ import { Panel, Kpi, Loading, PTag, SevPill, SevDot, Bar } from '../components/u
 import { LineChart, SERIES } from '../components/charts';
 import { WeatherPanel } from '../components/Weather';
 import { SitePhoto } from '../components/SitePhoto';
+import type { Chillers, FleetMotor } from './Equipment';
 
 interface Tower { id: string; on: boolean; approach: number; cws: number; cwr: number; range: number; fanHz: number; fanKw: number; makeupLps: number; basinPct: number; overflow: boolean }
 interface HW { hp: string; tank: string; serves: string; litres: number; running: boolean; lwt: number; cop: number; kwTh: number; kwE: number; top: number; bottom: number; lastCycleLabel: string; daysSinceCycle: number; disinfecting: boolean }
@@ -17,6 +18,8 @@ interface PlantView {
   ctSeries: { t: number; wb: number; approach: (number | null)[] }[]; ctIds: string[];
   hotWater: HW[]; hwSeries: { t: number; top: number[]; bottom: number[] }[];
   vrv: Vrv[]; tfa: Tfa[]; fans: Fan[]; findings: Finding[];
+  chillers: Chillers; motors: FleetMotor[];
+  plantEnergy: { chillerKwh: number; pumpKwh: number; towerFanKwh: number; totalKwh: number; trh: number; kwPerTr: number; note: string };
 }
 
 export function PlantPage() {
@@ -27,7 +30,7 @@ export function PlantPage() {
   const vrvFaults = vrv.filter(v => v.error).length;
   return (
     <div className="page">
-      <div className="page-head"><div><h1>Plant · roof and central</h1><p>The equipment from the site walk: cooling towers and chillers, heat pumps with hot-water tanks, VRV systems, treated-fresh-air units and stair-pressurisation fans. Each is checked against the weather station, so a hot or humid afternoon is not mistaken for a fault.</p></div></div>
+      <div className="page-head"><div><h1>Plant · roof and central</h1><p>The equipment from the site walk: chillers, pumps and cooling towers, heat pumps with hot-water tanks, VRV systems, treated-fresh-air units and stair-pressurisation fans. Each is checked against the weather station, so a hot or humid afternoon is not mistaken for a fault.</p></div></div>
       <div className="grid g4">
         <Kpi label="Cooling load now" value={f0(P.loadTr)} unit="TR" sub={`${P.chRun} of 3 chillers · ${P.kwPerTr ? f2(P.kwPerTr) + ' kW/TR' : 'off'} · CHWS ${f1(P.chws)} °C`} />
         <Kpi label="Condenser water" value={Number.isFinite(P.cws) ? f1(P.cws) : '—'} unit="°C" sub={`${P.ctRun} of 4 towers · wet bulb ${f1(P.w.wb)} °C`} color={P.towers.some(t => t.on && t.approach > 5.5) ? C.am : C.t1} />
@@ -58,6 +61,41 @@ export function PlantPage() {
             {byAnchor('towers').map(f => <FindingCard key={f.id} f={f} />)}
             <SitePhoto name="cooling-towers" caption="Cooling towers and condenser piping" />
             <SitePhoto name="cooling-towers-2" caption="Condenser headers along the tower bank" />
+          </div>
+        </div>
+      </Panel>
+
+      <Panel id="chillers" title={<span>Chillers, pumps and fans <PTag p="P03" /> <PTag p="P01" /></span>} note={d.data.plantEnergy.note}>
+        <div className="grid g3" style={{ gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span className="label">Chillers now</span>
+            {d.data.chillers.now.map(c => {
+              const bad = c.on && c.foulingM2KperKw > d.data!.chillers.foulingAllowance * 1.5;
+              return (
+                <div key={c.id} style={{ border: `1px solid ${bad ? hexA(C.am, 0.6) : 'var(--line)'}`, background: '#0A1220', padding: '7px 10px', display: 'grid', gridTemplateColumns: '60px 1fr', gap: 8 }}>
+                  <b className="mono">{c.id}</b>
+                  <span className="mono" style={{ fontSize: 11.5, color: c.on ? C.t1 : C.t3 }}>{c.on ? <>{f0(c.tr)} TR · {f2(c.kwPerTr)} kW/TR · cond approach <span style={{ color: bad ? C.am : C.t1 }}>{f1(c.condApproach)} K</span></> : 'standby'}</span>
+                </div>
+              );
+            })}
+            <span className="mono t2" style={{ fontSize: 11 }}>Tower water {f0(d.data.chillers.water.conductivity)} µS/cm · {f1(d.data.chillers.water.cycles)} cycles {d.data.chillers.water.blowdownOk ? '' : '· blow-down stopped'}</span>
+            <Link to="/equipment#chillers" className="mono" style={{ fontSize: 10.5 }}>SCALING TREND →</Link>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span className="label">Plant energy today</span>
+            {[['Chillers', d.data.plantEnergy.chillerKwh], ['CHW + CW pumps', d.data.plantEnergy.pumpKwh], ['Tower fans', d.data.plantEnergy.towerFanKwh]].map(([l, v]) => (
+              <div key={l as string} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 80px', gap: 8, alignItems: 'center' }}><span style={{ fontSize: 12 }}>{l}</span><Bar value={v as number} max={d.data!.plantEnergy.totalKwh} color={SERIES[0]} /><span className="mono" style={{ fontSize: 11.5, textAlign: 'right' }}>{f0(v as number)} kWh</span></div>
+            ))}
+            <span className="mono" style={{ fontSize: 12 }}>{f0(d.data.plantEnergy.trh)} TR·h delivered · whole plant {f2(d.data.plantEnergy.kwPerTr)} kW/TR</span>
+          </div>
+          <div id="motors" className="anchor" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span className="label">Plant motors · {d.data.motors.length}</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4 }}>
+              {d.data.motors.map(m => {
+                const bad = m.status === 'alert' || m.status === 'danger';
+                return <Link key={m.id} to="/equipment#motors" title={m.diagnosis} className="mono" style={{ fontSize: 10.5, padding: '3px 6px', border: `1px solid ${bad ? C.am : 'var(--line)'}`, color: bad ? C.am : m.status === 'off' ? C.t3 : C.t2, display: 'flex', justifyContent: 'space-between' }}><span>{m.id}</span><span>{m.status === 'off' ? 'off' : `${f1(m.vib)} mm/s`}</span></Link>;
+              })}
+            </div>
           </div>
         </div>
       </Panel>

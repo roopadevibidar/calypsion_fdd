@@ -13,6 +13,7 @@ import { electrical } from '../analytics/electrical.js';
 import { roomsIaq, occupancy, comfort } from '../analytics/spaces.js';
 import { gas, uv, pest } from '../analytics/safety.js';
 import { plantFindings } from '../analytics/plant.js';
+import { siteFindings } from '../analytics/site.js';
 
 export type Category = 'Equipment' | 'Electrical' | 'Energy' | 'Comfort & IAQ' | 'Safety' | 'Data' | 'Plant' | 'Water';
 
@@ -172,6 +173,8 @@ export function buildingIssues(t: number): Fault[] {
       const water = f.problem === 'S01' || f.problem === 'S02';
       out.push(B(f.id, { rule: f.id.split(':')[0], problem: f.problem, category: water ? 'Water' : f.problem === 'S07' ? 'Safety' : 'Plant', sev: f.sev as Sev, title: f.title, line: f.line, impact: f.detail, next: f.next, since: f.since, floor: f.floor, equip: f.equip, equipLabel: f.equip.replace(/^(\d+F)-AHU0/, '$1 AHU 0'), ahu: f.problem === 'S01' ? f.equip : undefined, comps: f.problem === 'S01' ? ['coil'] : [], link: (water ? '/safety#' : '/plant#') + f.anchor }));
     }
+
+    for (const f of siteFindings(t)) out.push(B(f.id, { rule: f.id.split(':')[0], problem: f.problem, category: f.category, sev: f.sev, title: f.title, line: f.line, impact: f.detail || undefined, next: f.next, since: f.since, floor: f.floor, equip: f.equip, equipLabel: f.equip, link: f.link }));
 
     out.sort((x, y) => SEV_RANK[y.sev] - SEV_RANK[x.sev] || y.since - x.since);
     return out;
