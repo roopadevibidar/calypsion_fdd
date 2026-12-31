@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from '../../lib/toast';
 import { useApi, post, Fault } from '../../api';
 import { C, SEV_C, f0, pct } from '../../lib/format';
 import { Panel, Loading, PTag } from '../../components/ui';
@@ -16,7 +17,7 @@ export function Insights({ id, onHighlight }: { id: string; onHighlight: (c: str
   const [shared, setShared] = useState(false);
   if (!d.data) return <Loading />;
   const I = d.data, dc = I.dataCoverage;
-  const share = async () => { for (const f of I.issues) await post('/workorders', { faultId: f.id }); setShared(true); };
+  const share = async () => { for (const f of I.issues) await post('/workorders', { faultId: f.id }); setShared(true); toast(`${I.issues.length} work orders sent to O&M`); };
   return (
     <div className="page" style={{ maxWidth: 'none' }}>
       <div className="grid g-2-1">

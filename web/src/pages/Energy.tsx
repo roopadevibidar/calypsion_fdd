@@ -92,7 +92,7 @@ export function EnergyPage() {
       </div>
       <div className="grid g-2-1" id="carbon">
         <Panel title={<span>Sustainability · monthly HVAC energy and emissions <PTag p="P09" /></span>} right={<a className="btn sm" href="/api/sustainability.csv">Export ESG CSV</a>} note={C12?.all.scope}>
-          {C12 ? <AllMonthBars months={C12.all.months} /> : <Loading what="INTEGRATING 12 MONTHS" />}
+          {C12 ? <AllMonthBars months={C12.all.months} /> : <div className="sk" style={{ height: 220 }} aria-busy="true" />}
         </Panel>
         <div className="grid" style={{ alignContent: 'start' }}>
           <Panel title="Carbon at risk from open faults" pad={false} note="Excess energy above the model on units flagged high, projected over a year if not fixed.">

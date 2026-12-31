@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toast } from '../../lib/toast';
 import { useApi, post } from '../../api';
 import { C, hexA } from '../../lib/format';
 import { Panel, Seg, Callout, Loading } from '../../components/ui';
@@ -31,8 +32,9 @@ export function Control({ id }: { id: string }) {
   const send = async () => {
     const a = await post<{ id: string }>(`/ahu/${id}/commands`, { key, value: v, from: c.cur + (c.unit ? ' ' + c.unit : ''), releaseMin: Number(rel) });
     setMsg(`${a.id} queued · awaiting approval from the O&M lead. Not written yet.`);
+    toast(`${a.id} sent for approval`);
   };
-  const decide = async (aid: string, ok: boolean) => { await post(`/approvals/${aid}/${ok ? 'approve' : 'reject'}`); setMsg(ok ? `${aid} approved and written at priority 8.` : `${aid} rejected.`); setValue(null); };
+  const decide = async (aid: string, ok: boolean) => { await post(`/approvals/${aid}/${ok ? 'approve' : 'reject'}`); setMsg(ok ? `${aid} approved and written at priority 8.` : `${aid} rejected.`); toast(ok ? `${aid} written at priority 8` : `${aid} rejected`, ok ? 'ok' : 'warn'); setValue(null); };
   const N = d.preview.past.length, M = d.preview.base.length;
   const xs = Array.from({ length: N + M - 1 }, (_, i) => i - (N - 1));
   const pad = (arr: number[], before: number) => [...Array(before).fill(null), ...arr];

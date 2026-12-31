@@ -30,6 +30,21 @@ api.get('/meta', (_req, res) => {
 
 api.get('/summary', (_req, res) => ok(res, { t: now(), counts: summary(now()) }));
 
+/** Open-issue counts per app section (for the sidebar), keyed by route. */
+api.get('/nav', (_req, res) => {
+  const is = buildingIssues(now());
+  const sectionOf = (link: string) => (link.startsWith('/ahu/') ? 'building' : link.split(/[/#?]/)[1] || 'building');
+  const RANK: Record<string, number> = { crit: 4, warn: 3, data: 2, info: 1 };
+  const out: Record<string, { open: number; worst: string | null; crit: number; warn: number }> = {};
+  for (const i of is) {
+    const k = sectionOf(i.link);
+    const o = (out[k] ??= { open: 0, worst: null, crit: 0, warn: 0 });
+    o.open++; if (i.sev === 'crit') o.crit++; if (i.sev === 'warn') o.warn++;
+    if (!o.worst || RANK[i.sev] > RANK[o.worst]) o.worst = i.sev;
+  }
+  ok(res, { sections: out, total: is.length, pendingApprovals: approvals.filter(a => a.status === 'pending').length });
+});
+
 api.get('/building', (_req, res) => {
   const t = now();
   const issues = buildingIssues(t);

@@ -71,7 +71,7 @@ export function Roof3D({ data, focus, onFocus, height = 520 }: { data: RoofData;
                 <span className="t2" style={{ fontSize: 12 }}>→ {f.next}</span>
               </div>
             ))}
-            <a href={'#' + S.anchor} className="mono" style={{ fontSize: 10.5 }}>DETAILS BELOW ↓</a>
+            <a href={'#' + S.anchor} className="link-sm">Details below</a>
           </div>
         ) : (
           <div style={{ padding: '12px 14px' }}>

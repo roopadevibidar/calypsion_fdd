@@ -1,4 +1,5 @@
 import { useApi, post } from '../api';
+import { toast } from '../lib/toast';
 import { C } from '../lib/format';
 import { Panel, Loading, SevPill, Callout } from '../components/ui';
 
@@ -9,8 +10,8 @@ export function ApprovalsPage() {
   const wo = useApi<{ id: string; title: string; equip: string; status: string; assignee: string; note: string }[]>('/workorders', 10_000);
   if (!d.data) return <Loading />;
   const pending = d.data.filter(a => a.status === 'pending'), done = d.data.filter(a => a.status !== 'pending');
-  const decide = (id: string, ok: boolean) => post(`/approvals/${id}/${ok ? 'approve' : 'reject'}`);
-  const disable = (id: string) => post(`/playbooks/${id}`, undefined, 'DELETE');
+  const decide = async (id: string, ok: boolean) => { await post(`/approvals/${id}/${ok ? 'approve' : 'reject'}`); toast(ok ? `${id} approved and applied` : `${id} rejected`, ok ? 'ok' : 'warn'); };
+  const disable = async (id: string) => { await post(`/playbooks/${id}`, undefined, 'DELETE'); toast(`Playbook ${id} disabled`, 'warn'); };
   return (
     <div className="page">
       <div className="page-head"><div><h1>Approvals & work orders</h1><p>Operator writes and scenario playbooks need a second person before they reach the BMS. Approved changes feed straight into the live data, so their effect shows on the cockpit and module pages.</p></div></div>

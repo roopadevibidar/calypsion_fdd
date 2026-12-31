@@ -118,7 +118,7 @@ export function SafetyPage() {
             </div>
           ))}
         </Panel>
-        <Panel title="Electrical hot spots · same thermal integration" pad={false} right={<Link to="/electrical" className="mono" style={{ fontSize: 10.5 }}>ELECTRICAL →</Link>}>
+        <Panel title="Electrical hot spots · same thermal integration" pad={false} right={<Link to="/electrical" className="link-sm">Electrical</Link>}>
           {P.elec.map(e => (
             <div key={e.id} className="list-row">
               <b>{e.location}</b>

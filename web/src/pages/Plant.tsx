@@ -88,7 +88,7 @@ export function PlantPage() {
               );
             })}
             <span className="mono t2" style={{ fontSize: 11 }}>Tower water {f0(d.data.chillers.water.conductivity)} µS/cm · {f1(d.data.chillers.water.cycles)} cycles {d.data.chillers.water.blowdownOk ? '' : '· blow-down stopped'}</span>
-            <Link to="/equipment#chillers" className="mono" style={{ fontSize: 10.5 }}>SCALING TREND →</Link>
+            <Link to="/equipment#chillers" className="link-sm">Scaling trend</Link>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <span className="label">Plant energy today</span>

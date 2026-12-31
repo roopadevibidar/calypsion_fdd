@@ -27,8 +27,11 @@ export function Kpi({ label, value, unit, sub, color }: { label: string; value: 
   );
 }
 
+const ACRONYMS = new Set(['CO₂', 'VRV', 'TFA', 'AHU', 'AHUS', 'UV', 'HVAC', 'CHW', 'CW', 'ESG', 'DCV', 'BMS', 'P8']);
+/** Option labels were written in caps for the mockup style; show them in sentence case, keeping acronyms. */
+export const sentence = (l: string) => (l !== l.toUpperCase() ? l : l.split(/(\s+|\/)/).map((w, i) => (ACRONYMS.has(w) ? (w === 'AHUS' ? 'AHUs' : w) : i === 0 ? w.charAt(0) + w.slice(1).toLowerCase() : w.toLowerCase())).join(''));
 export function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return <div className="seg">{options.map(([v, l]) => <button key={v} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>)}</div>;
+  return <div className="seg" role="group">{options.map(([v, l]) => <button key={v} aria-pressed={v === value} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{sentence(l)}</button>)}</div>;
 }
 
 export function Bar({ value, max = 100, color }: { value: number; max?: number; color: string }) {
@@ -60,7 +63,15 @@ export function FaultList({ faults, onSelect, selected, showEquip = true, empty 
   );
 }
 
-export const Loading = ({ what = 'LOADING' }: { what?: string }) => <div className="loading">{what}…</div>;
+/** Skeleton of a typical page (header, KPI row, two panels) shown while data loads. */
+export const Loading = ({ what = 'Loading' }: { what?: string }) => (
+  <div className="skeleton" aria-busy="true" aria-label={what}>
+    <div className="sk" style={{ height: 28, width: 260 }} />
+    <div className="grid g4">{[0, 1, 2, 3].map(i => <div key={i} className="sk" style={{ height: 82 }} />)}</div>
+    <div className="grid g-2-1"><div className="sk" style={{ height: 320 }} /><div className="sk" style={{ height: 320 }} /></div>
+    <span className="t3" style={{ fontSize: 12 }}>{what.charAt(0) + what.slice(1).toLowerCase()}…</span>
+  </div>
+);
 
 export function Callout({ color, children }: { color: string; children: ReactNode }) {
   return <div className="callout" style={{ borderColor: hexA(color, 0.5), background: hexA(color, 0.06) }}>{children}</div>;

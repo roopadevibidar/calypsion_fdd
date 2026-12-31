@@ -20,6 +20,7 @@ import { SafetyPage } from './pages/Safety';
 import { ReportsPage } from './pages/Reports';
 import { ApprovalsPage } from './pages/Approvals';
 import { PlantPage } from './pages/Plant';
+import { IssuesPage } from './pages/Issues';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -31,6 +32,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/building/:floor" element={<BuildingPage />} />
           <Route path="/ahu/:id" element={<AhuPage />} />
           <Route path="/ahu/:id/:tab" element={<AhuPage />} />
+          <Route path="/issues" element={<IssuesPage />} />
           <Route path="/problems" element={<ProblemsPage />} />
           <Route path="/plant" element={<PlantPage />} />
           <Route path="/energy" element={<EnergyPage />} />

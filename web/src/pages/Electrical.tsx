@@ -85,7 +85,7 @@ export function ElectricalPage() {
           {E.hot.length > 0 && <Callout color={C.cr}>{E.hot[0].label} is above the 70 °C limit. Inspect and re-torque at the next shutdown window; this is the likely source of the feeder voltage dips.</Callout>}
         </Panel>
       </div>
-      <Panel title={<span>Motors that tripped or need attention <PTag p="P01" /></span>} pad={false} right={<Link to="/equipment#motors" className="mono" style={{ fontSize: 10.5 }}>ALL MOTORS →</Link>} note="Single-unit trips (overcurrent) point at the motor or drive. Check motor health before resetting repeatedly.">
+      <Panel title={<span>Motors that tripped or need attention <PTag p="P01" /></span>} pad={false} right={<Link to="/equipment#motors" className="link-sm">All motors</Link>} note="Single-unit trips (overcurrent) point at the motor or drive. Check motor health before resetting repeatedly.">
         <table className="t">
           <thead><tr><th>Motor</th><th className="r">Health</th><th className="r">Power</th><th className="r">Power vs curve</th><th className="r">Vibration</th><th>Diagnosis</th></tr></thead>
           <tbody>{E.motors.filter(m => E.events.some(e => e.ahu === m.unit || e.ahu === m.id) || m.status === 'alert' || m.status === 'danger').map(m => (

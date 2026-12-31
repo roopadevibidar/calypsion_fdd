@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { toast } from '../../lib/toast';
 import { useApi, post, Fault } from '../../api';
 import { C, SEV_C } from '../../lib/format';
 import { Panel, FaultList, Loading, PTag, SevPill } from '../../components/ui';
@@ -24,7 +25,7 @@ export function Diagnose({ id, onHighlight, hl, cursor, initial }: { id: string;
   const hyps = f ? D.hypotheses[f.rule] : undefined;
   const cks = f ? D.checks[f.rule] ?? (f.next ? [f.next] : []) : [];
   const eq = D.faults.filter(x => x.sev !== 'data'), dq = D.faults.filter(x => x.sev === 'data');
-  const mkWo = async () => { if (!f) return; const w = await post<{ id: string }>('/workorders', { faultId: f.id }); setWo(w.id); };
+  const mkWo = async () => { if (!f) return; const w = await post<{ id: string }>('/workorders', { faultId: f.id }); setWo(w.id); toast(`Work order ${w.id} drafted`); };
   return (
     <div className="page" style={{ maxWidth: 'none' }}>
       <Panel title="Fault timeline · last 24 h · one lane per rule" right={<span className="mono t3" style={{ fontSize: 10 }}>bar = rule active after its persistence timer · right column = onset</span>}>

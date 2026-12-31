@@ -77,10 +77,10 @@ export function BuildingPage() {
   }, [F, layer]);
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 420px', height: '100%', minHeight: 640 }}>
-      <div style={{ position: 'relative', overflow: 'hidden', background: 'radial-gradient(ellipse at 40% 45%, #13233A 0%, #0A1220 70%)' }}>
+    <div className="building-grid">
+      <div className="building-3d">
         <div ref={host} style={{ position: 'absolute', left: 0, top: 0, right: 240, bottom: 0 }} />
-        {b3 !== 'ok' && <div className="mono t3" style={{ position: 'absolute', left: 0, top: 0, right: 240, bottom: 0, display: 'grid', placeItems: 'center', fontSize: 11, letterSpacing: '.08em', pointerEvents: 'none' }}>{b3 === 'err' ? 'MODEL FAILED TO LOAD' : 'LOADING MODEL…'}</div>}
+        {b3 !== 'ok' && <div className="mono t3" style={{ position: 'absolute', left: 0, top: 0, right: 240, bottom: 0, display: 'grid', placeItems: 'center', fontSize: 11, letterSpacing: '.08em', pointerEvents: 'none' }}>{b3 === 'err' ? 'The 3D model failed to load' : 'LOADING MODEL…'}</div>}
         <div style={{ position: 'absolute', left: 16, top: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <span className="label">Colour by</span>
           <Seg value={colorBy} onChange={setColorBy} options={[['status', 'STATUS'], ['temp', 'TEMP'], ['co2', 'CO₂'], ['occ', 'OCCUPANCY']]} />
@@ -112,7 +112,7 @@ export function BuildingPage() {
         </div>
       </div>
 
-      <aside style={{ borderLeft: '1px solid var(--line)', overflowY: 'auto', background: 'var(--bg)' }}>
+      <aside className="building-aside">
         {sel && (
           <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 14 }}>
             <span className="mono" style={{ font: '600 32px var(--mono)' }}>{sel.id}</span>
@@ -160,7 +160,7 @@ export function BuildingPage() {
                     <div><b>{a.name}</b> <span className="mono t3" style={{ fontSize: 10.5 }}>{a.serves}</span></div>
                     <div className="mono ellip" style={{ fontSize: 11, color: a.tripped ? C.cr : C.t2 }}>{a.line}{a.faults ? ` · ${a.faults} issue${a.faults > 1 ? 's' : ''}` : ''}</div>
                   </div>
-                  <Link to={'/ahu/' + a.id} className="btn primary sm">COCKPIT →</Link>
+                  <Link to={'/ahu/' + a.id} className="btn primary sm">Open cockpit</Link>
                 </div>
               ))}
               {F.other.map(o => (

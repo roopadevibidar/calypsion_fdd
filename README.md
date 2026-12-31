@@ -96,6 +96,13 @@ The weather station (dry bulb, RH, pressure, wind, rain, as on the BMS page) now
 
 The site photos were used as reference to model the roof plant in 3D (`web/src/lib/roof3d.ts`, three.js, no photos or external models): the cooling-tower bank with its condenser headers and valves, heat pumps and hot-water tanks, the curved row of VRV units on cable trays, fresh-air units with rain hoods, and the stair-pressurisation fans. Units are coloured by live fault status, fans spin with their speed, and the passing make-up valve shows as an overflow. It is on the Plant page; click a unit for its data and findings. The condensation case has its own 3D detail of the energy valve (`web/src/lib/pipe3d.ts`) on Safety › Water leaks. The photos themselves are not used by the app.
 
+## Finding your way around
+
+- The sidebar groups pages by Overview, Systems, Spaces, Performance and Work. Numbers next to a page are its open critical and warning issues. Collapse it to icons with the button at the bottom; on a phone it opens from the menu button.
+- **Issues** lists every open finding across the site in one place, with search, severity toggles, category and customer-ask filters, grouping by severity, category or floor, and a work-order button on each row.
+- Press **Ctrl K** (⌘ K on a Mac) anywhere to jump to a page, an air handler, a plant unit or an open issue.
+- Approvals, playbooks and work orders confirm with a toast. If the server can't be reached, a banner says so and the clock turns red until it reconnects.
+
 ## What the demo building shows
 
 | Unit / place | Scenario |

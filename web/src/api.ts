@@ -20,7 +20,9 @@ export function useApi<T>(path: string | null, pollMs = 30_000) {
   const live = useRef(true);
   const load = useCallback(() => {
     if (!path) return;
-    get<T>(path).then(d => { if (live.current) { setData(d); setError(null); } }).catch(e => live.current && setError(String(e)));
+    get<T>(path)
+      .then(d => { window.dispatchEvent(new Event('calypsion:online')); if (live.current) { setData(d); setError(null); } })
+      .catch(e => { window.dispatchEvent(new Event('calypsion:offline')); if (live.current) setError(String(e)); });
   }, [path]);
   useEffect(() => {
     live.current = true;

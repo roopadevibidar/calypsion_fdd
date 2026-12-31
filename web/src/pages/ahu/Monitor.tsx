@@ -34,7 +34,7 @@ export function Monitor({ id, info, live, series, onHighlight, hl }: { id: strin
               </Panel>
             ))}
           </div>
-          <Panel title={`Active faults · ${info.faults.length}`} pad={false} right={<span className="mono t3" style={{ fontSize: 10 }}>CLICK TO LOCATE ON THE UNIT</span>}>
+          <Panel title={`Active faults · ${info.faults.length}`} pad={false} right={<span className="mono t3" style={{ fontSize: 10 }}>Click a fault to locate it on the unit</span>}>
             <FaultList faults={info.faults} showEquip={false} selected={hl} onSelect={f => onHighlight(f.comps, SEV_C[f.sev], f.id)} />
           </Panel>
         </div>
@@ -48,7 +48,7 @@ export function Monitor({ id, info, live, series, onHighlight, hl }: { id: strin
               </div>
             ))}
           </Panel>
-          <Panel title="Motor & energy now" right={<Link to={`/ahu/${id}/analyse`} className="mono" style={{ fontSize: 10 }}>ANALYSE →</Link>}>
+          <Panel title="Motor & energy now" right={<Link to={`/ahu/${id}/analyse`} className="link-sm">Analyse</Link>}>
             <div className="grid g2" style={{ gap: 10 }}>
               <Stat l="Motor health" v={f0(info.health.motorScore)} u="/100" c={info.health.motorScore < 60 ? C.am : C.t1} />
               <Stat l="Fan power" v={f1(s.fanKw)} u="kW" />

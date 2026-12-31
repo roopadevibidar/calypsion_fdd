@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from '../lib/toast';
 import { useApi, post } from '../api';
 import { C, f0, f1, money, kwh, hexA } from '../lib/format';
 import { Panel, Kpi, Loading, PTag, SevPill, Callout } from '../components/ui';
@@ -22,7 +23,7 @@ export function ComfortPage() {
   const R = rooms.find(r => r.id === room) ?? rooms[0];
   const OF = O.floors.find(f => f.floor === floor) ?? [...O.floors].sort((a, b) => a.peakTodayPct - b.peakTodayPct)[0];
   const flagged = rooms.filter(r => r.status !== 'ok');
-  const req = async (kind: string, target: string) => { const a = await post<{ id: string }>('/playbooks', { kind, target }); setMsg(`${a.id}: playbook queued for O&M approval (see Approvals).`); };
+  const req = async (kind: string, target: string) => { const a = await post<{ id: string }>('/playbooks', { kind, target }); setMsg(`${a.id}: playbook queued for O&M approval (see Approvals).`); toast(`${a.id} sent for approval`); };
   const sum = O.floors.reduce((p, f) => p + f.opts.reduce((q, o) => q + o.costYear, 0), 0);
   return (
     <div className="page">
