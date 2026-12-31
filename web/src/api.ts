@@ -63,4 +63,4 @@ export interface AhuSample {
   filterDp: number; filterClogged: boolean; coilDp: number; chwVlv: number; chwFlow: number; chws: number; chwr: number; chwDt: number; coilKw: number;
   drainPan: boolean; uvBanks: boolean[]; uvIntensity: number; uvHours: number; uvDoorOpen: boolean; coolKwE: number; totalKw: number;
 }
-export interface Problem { id: string; title: string; words: string; tier: 'A' | 'B' | 'C' | 'S'; route: string; where: string; how: string; photo?: string | null; open?: number; top?: Fault | null }
+export interface Problem { id: string; title: string; words: string; tier: 'A' | 'B' | 'C' | 'S'; route: string; where: string; how: string; view3d?: string | null; open?: number; top?: Fault | null }

@@ -4,7 +4,7 @@ import { useApi } from '../api';
 import { C, f0, f1, hexA, clock } from '../lib/format';
 import { Panel, PTag, SevPill, Callout } from '../components/ui';
 import { LineChart, REF } from '../components/charts';
-import { SitePhoto } from '../components/SitePhoto';
+import { PipeDetail3D } from '../components/Roof3D';
 
 interface Sensor { id: string; floor: string; bmsFloor: string; location: string; nearAhu?: string; kind: string; state: 'normal' | 'leak' | 'cable-break'; wetPct: number; cause: 'condensation' | 'continuous' | 'usage' | 'cable' | 'none'; causeText: string; evidence: string[]; dpMargin: number | null; firstWetLabel: string | null; hist: { t: number; wet: boolean; chw: number | null }[] }
 interface Leaks { sensors: Sensor[]; byFloor: { floor: string; bmsFloor: string; sensors: Omit<Sensor, 'hist'>[] }[] }
@@ -47,10 +47,7 @@ export function LeaksSection() {
               </div>
             </div>
           ))}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center', marginTop: 4 }}>
-            <SitePhoto name="bms-leaks" caption="Today's BMS leak page: alarm cells, no cause" height={90} />
-            <span className="t3" style={{ fontSize: 11.5 }}>The BMS shows which sensor is wet. Calypsion adds why: a continuous leak, water during use, condensation from chilled-water pipes, or a broken sensor cable.</span>
-          </div>
+          <div className="t3" style={{ fontSize: 11.5, marginTop: 4 }}>The BMS leak page shows which sensor is wet. Calypsion adds why: a continuous leak, water during use, condensation from chilled-water pipes, or a broken sensor cable.</div>
         </div>
       </Panel>
       {S && (
@@ -72,10 +69,9 @@ export function LeaksSection() {
               <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>{S.evidence.map((e, i) => <div key={i} style={{ fontSize: 12.5 }}>{e}</div>)}</div>
               <div style={{ marginTop: 10 }}><Callout color={colOf(S)}><b>Next:</b> {NEXT[S.cause]}{S.nearAhu && <> <Link to={`/ahu/${S.nearAhu}/analyse`}>Open {S.nearAhu.replace('-', ' ')} →</Link></>}</Callout></div>
               {S.cause === 'condensation' && (
-                <div className="grid g3" style={{ gap: 8, marginTop: 10 }}>
-                  <SitePhoto name="energy-valve-insulation" caption="Insulation cut back at the valve and flanges" height={150} />
-                  <SitePhoto name="energy-valve-hoses" caption="Drain hoses hung under the valve to catch drips" height={150} />
-                  <SitePhoto name="energy-valve-drip" caption="Water dripping from the insulated pipe" height={150} />
+                <div style={{ marginTop: 10 }}>
+                  <PipeDetail3D wet={S.state === 'leak'} flowing={(S.hist.at(-1)?.chw ?? 0) > 1.5} label={`${S.nearAhu?.replace('-', ' ')} · energy valve · insulation cut back · drag to orbit`} />
+                  <div className="mono t3" style={{ fontSize: 10, marginTop: 4 }}>3D detail modelled from the site-walk photos: lagging cut back at the valve and flanges, bare steel below the room dew point, drain hoses hung underneath, leak cable on the floor. Drips follow live chilled-water flow.</div>
                 </div>
               )}
             </>

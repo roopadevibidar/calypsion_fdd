@@ -169,6 +169,7 @@ export function BuildingPage() {
                   <div style={{ flex: 1 }}><div><b>{o.name}</b> <span className="mono t3" style={{ fontSize: 10.5 }}>{o.kind}</span></div><div className="mono t2" style={{ fontSize: 11 }}>{o.line}</div></div>
                 </div>
               ))}
+              {F.id === 'RF' && <Link to="/plant#roof3d" className="btn sm" style={{ marginTop: 8 }}>Open roof plant in 3D →</Link>}
               {F.leaks.length > 0 && (
                 <div style={{ marginTop: 8 }}>
                   <span className="label">Water-leak sensors · {F.leaks.length}</span>

@@ -92,9 +92,9 @@ The site photos and BMS screens showed plant and problems beyond the customer's 
 
 The weather station (dry bulb, RH, pressure, wind, rain, as on the BMS page) now drives the simulator's climate (≈900 m, ~913 hPa) and adds wet bulb, dew point and enthalpy. It shows on the Plant page, the building view and the top bar.
 
-### Site photos
+### 3D roof plant
 
-The app shows site photos next to the matching findings, loaded from `web/public/site/*.jpg`. That folder is **gitignored** because this repository is public. The app hides a photo when its file is missing, so it works without them. Expected file names: `cooling-towers`, `cooling-towers-2`, `heat-pumps`, `hot-water-tanks`, `stair-fan`, `tfa-vrv`, `vrv-units`, `tfa-units`, `energy-valve-insulation`, `energy-valve-hoses`, `energy-valve-drip`, `energy-valve-actuator`, `bms-weather`, `bms-leaks`.
+The site photos were used as reference to model the roof plant in 3D (`web/src/lib/roof3d.ts`, three.js, no photos or external models): the cooling-tower bank with its condenser headers and valves, heat pumps and hot-water tanks, the curved row of VRV units on cable trays, fresh-air units with rain hoods, and the stair-pressurisation fans. Units are coloured by live fault status, fans spin with their speed, and the passing make-up valve shows as an overflow. It is on the Plant page; click a unit for its data and findings. The condensation case has its own 3D detail of the energy valve (`web/src/lib/pipe3d.ts`) on Safety › Water leaks. The photos themselves are not used by the app.
 
 ## What the demo building shows
 

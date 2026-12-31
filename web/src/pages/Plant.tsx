@@ -4,7 +4,9 @@ import { C, SEV_C, f0, f1, f2, hexA, clock } from '../lib/format';
 import { Panel, Kpi, Loading, PTag, SevPill, SevDot, Bar } from '../components/ui';
 import { LineChart, SERIES } from '../components/charts';
 import { WeatherPanel } from '../components/Weather';
-import { SitePhoto } from '../components/SitePhoto';
+import { Roof3D, Group } from '../components/Roof3D';
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import type { Chillers, FleetMotor } from './Equipment';
 
 interface Tower { id: string; on: boolean; approach: number; cws: number; cwr: number; range: number; fanHz: number; fanKw: number; makeupLps: number; basinPct: number; overflow: boolean }
@@ -12,7 +14,7 @@ interface HW { hp: string; tank: string; serves: string; litres: number; running
 interface Vrv { id: string; serves: string; hp: number; on: boolean; sched: boolean; comp: number; kw: number; dischargeSh: number; roomT: number; error: { code: string; text: string; sinceLabel: string; trip: boolean } | null }
 interface Tfa { id: string; serves: string; on: boolean; oaT: number; oaDp: number; valveCmd: number; valveFb: number; sat: number; supplyDp: number; dpTarget: number; flow: number; filterDp: number }
 interface Fan { id: string; kind: string; serves: string; testEveryDays: number; lastLabel: string; ageDays: number; overdue: boolean; pressurePa: number; doorForceN: number }
-interface Finding { id: string; problem: string; sev: string; title: string; line: string; detail: string; next: string; anchor: string }
+interface Finding { id: string; problem: string; sev: string; title: string; line: string; detail: string; next: string; anchor: string; equip: string }
 interface PlantView {
   plant: { loadTr: number; chRun: number; ctRun: number; towers: Tower[]; cws: number; kwPerTr: number; chillerKw: number; chws: number; w: { wb: number } };
   ctSeries: { t: number; wb: number; approach: (number | null)[] }[]; ctIds: string[];
@@ -24,6 +26,9 @@ interface PlantView {
 
 export function PlantPage() {
   const d = useApi<PlantView>('/plant', 60_000);
+  const [qs] = useSearchParams();
+  const [focus, setFocus] = useState<Group>((qs.get('focus') as Group) ?? 'all');
+  const show = (g: Group) => { setFocus(g); document.getElementById('roof3d')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   if (!d.data) return <Loading what="READING PLANT" />;
   const { plant: P, hotWater: HWs, vrv, tfa, fans, findings } = d.data;
   const byAnchor = (a: string) => findings.filter(f => f.anchor === a);
@@ -37,8 +42,12 @@ export function PlantPage() {
         <Kpi label="Hot-water tanks" value={HWs.map(h => f0(h.bottom)).join(' / ')} unit="°C bottom" sub={HWs.some(h => h.daysSinceCycle > 7.5) ? 'disinfection cycle overdue' : 'weekly 60 °C cycle on schedule'} color={HWs.some(h => h.daysSinceCycle > 7.5) ? C.cr : C.t1} />
         <Kpi label="VRV systems" value={`${vrv.filter(v => v.on).length}/${vrv.length}`} unit="running" sub={`${vrvFaults} with fault codes`} color={vrvFaults ? C.am : C.t1} />
       </div>
+      <section id="roof3d" className="anchor" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><b>Roof plant · 3D</b><span className="t3" style={{ fontSize: 12 }}>Modelled from the site-walk photos. Click a unit for its live data and findings.</span></div>
+        <Roof3D data={d.data} focus={focus} onFocus={setFocus} />
+      </section>
       <div className="grid g-1-2">
-        <Panel title="Weather station · roof"><WeatherPanel /><div style={{ marginTop: 10, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, alignItems: 'center' }}><SitePhoto name="bms-weather" caption="Today's BMS weather page" height={90} /><span className="t3" style={{ fontSize: 11.5 }}>Same station as the BMS page. Calypsion adds wet bulb, dew point and enthalpy and uses them in the tower, coil and fresh-air checks.</span></div></Panel>
+        <Panel title="Weather station · roof"><WeatherPanel /><div className='t3' style={{ fontSize: 11.5, marginTop: 10 }}>Same station as the BMS page. Calypsion adds wet bulb, dew point and enthalpy and uses them in the tower, coil and fresh-air checks.</div></Panel>
         <Panel title={`Plant findings · ${findings.filter(f => f.anchor !== 'leaks').length}`} pad={false} note={<span>Water-leak and condensation findings are on <Link to="/safety#leaks">Safety · Water leaks</Link>.</span>}>
           {findings.filter(f => f.anchor !== 'leaks').map(f => (
             <a key={f.id} href={'#' + f.anchor} className="list-row click" style={{ color: 'inherit' }}>
@@ -59,8 +68,8 @@ export function PlantPage() {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {byAnchor('towers').map(f => <FindingCard key={f.id} f={f} />)}
-            <SitePhoto name="cooling-towers" caption="Cooling towers and condenser piping" />
-            <SitePhoto name="cooling-towers-2" caption="Condenser headers along the tower bank" />
+            <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => show('towers')}>View in 3D ↑</button>
+            
           </div>
         </div>
       </Panel>
@@ -126,8 +135,8 @@ export function PlantPage() {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {byAnchor('hotwater').map(f => <FindingCard key={f.id} f={f} />)}
-            <SitePhoto name="heat-pumps" caption="Air-source heat pumps" />
-            <SitePhoto name="hot-water-tanks" caption="Hot-water storage tanks" />
+            <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => show('hotwater')}>View in 3D ↑</button>
+            
           </div>
         </div>
       </Panel>
@@ -149,7 +158,7 @@ export function PlantPage() {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {byAnchor('vrv').map(f => <FindingCard key={f.id} f={f} />)}
-            <SitePhoto name="vrv-units" caption="VRV outdoor units on the roof" />
+            <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => show('vrv')}>View in 3D ↑</button>
           </div>
         </div>
       </Panel>
@@ -166,8 +175,8 @@ export function PlantPage() {
           </table>
           <div style={{ padding: '10px 14px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             {byAnchor('tfa').map(f => <div key={f.id} style={{ gridColumn: '1 / -1' }}><FindingCard f={f} /></div>)}
-            <SitePhoto name="tfa-units" caption="TFA units with rain hoods" height={110} />
-            <SitePhoto name="tfa-vrv" caption="TFA beside the VRV bank" height={110} />
+            <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => show('tfa')}>View in 3D ↑</button>
+            
           </div>
         </Panel>
         <Panel id="fans" title={<span>Life-safety fans · weekly tests <PTag p="S07" /></span>} pad={false} note="Results come from the fire panel's auto-test log. Calypsion reports overdue or failed tests; it never starts a life-safety fan.">
@@ -181,7 +190,7 @@ export function PlantPage() {
           </table>
           <div style={{ padding: '10px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
             {byAnchor('fans').map(f => <FindingCard key={f.id} f={f} />)}
-            <SitePhoto name="stair-fan" caption="Stair pressurisation fan and ductwork" height={130} />
+            <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => show('fans')}>View in 3D ↑</button>
           </div>
         </Panel>
       </div>
